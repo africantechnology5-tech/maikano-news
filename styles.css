@@ -129,3 +129,33 @@ footer{background:#141414;border-top:4px solid var(--red)}
  .liveFrame{height:340px}
 }
 @media(max-width:380px){.brand{font-size:23px}.hero h1{font-size:27px}}
+
+
+/* Full-screen mobile navigation inspired by editorial news menus */
+.menuToggle{display:none}
+.mobileMenu{display:none}
+.menuBackdrop{display:none}
+@media(max-width:700px){
+ header nav{display:none}
+ .menuToggle{display:inline-flex;align-items:center;gap:6px}
+ .mobileMenu{display:block;position:fixed;z-index:30;inset:0 0 0 auto;width:min(100%,520px);height:100dvh;background:#fff;color:#111;overflow-y:auto;transform:translateX(105%);transition:transform .24s ease;box-shadow:-8px 0 30px #0002}
+ .mobileMenu.open{transform:translateX(0)}
+ .menuBackdrop{display:block;position:fixed;z-index:29;inset:0;background:#0008;opacity:0;pointer-events:none;transition:opacity .24s}
+ .menuBackdrop.open{opacity:1;pointer-events:auto}
+ .menuHead{height:68px;display:grid;grid-template-columns:50px 1fr 50px;align-items:center;padding:0 14px;border-bottom:1px solid #ddd}
+ .menuHead button{border:0;background:none;color:#111;font-size:37px;line-height:1;cursor:pointer}
+ .menuBrand{text-align:center;text-decoration:none;color:#111;font-size:22px;font-weight:900;letter-spacing:-1px}
+ .menuBrand span{color:#fff;background:#bb1919;padding:1px 3px}
+ .menuMark{justify-self:end;background:#141414;color:#fff;font-size:11px;font-weight:bold;padding:9px;border-radius:50%}
+ .menuSearch{display:flex;gap:0;padding:14px;border-bottom:1px solid #ddd}
+ .menuSearch input{flex:1;min-width:0;border:2px solid #222;border-right:0;border-radius:0;padding:12px;font-size:16px;color:#111;background:#fff}
+ .menuSearch button{width:54px;border:2px solid #111;background:#111;color:#fff;font-size:25px}
+ .menuLinks{padding:0 14px 18px}
+ .menuItem{width:100%;display:flex;justify-content:space-between;align-items:center;text-align:left;border:0;border-bottom:1px solid #ddd;background:#fff;color:#111;padding:16px 14px;font-size:18px;font-weight:700;cursor:pointer}
+ .menuItem span{font-size:23px;font-weight:400}
+ .menuItem.current{border-left:6px solid #bb1919;background:#f1f1f1;padding-left:10px}
+ .menuItem:active,.menuItem:hover{background:#f3f3f3}
+ .menuFooter{display:flex;gap:18px;flex-wrap:wrap;padding:20px 28px 35px;background:#f2f2f2}
+ .menuFooter a{color:#222;font-size:13px;font-weight:bold}
+ body.menuLocked{overflow:hidden}
+}
