@@ -91,6 +91,15 @@ async function loadCampaignAudience(){
  $('campaignAudience').textContent=(data.eligible_recipients??0)+' eligible recipients · server-verified active, consented, confirmed addresses.';
 }
 $('refreshCampaignAudience').onclick=()=>loadCampaignAudience().catch(e=>status('Audience count error: '+e.message));
+async function loadDeliveryQueueStatus(){
+ $('deliveryQueueStatus').textContent='Checking private delivery queue…';
+ const {data,error}=await sb.functions.invoke('newsletter-admin',{body:{action:'queue_status'}});
+ if(error)throw error;if(data?.error)throw new Error(data.error);
+ const c=data.counts||{};
+ $('deliveryQueueStatus').textContent='Queued: '+(c.queued??0)+' · Sending: '+(c.sending??0)+' · Sent: '+(c.sent??0)+' · Failed: '+(c.failed??0)+' · Skipped: '+(c.skipped??0)+'. Delivery is disabled.';
+}
+$('refreshDeliveryQueue').onclick=()=>loadDeliveryQueueStatus().catch(e=>{$('deliveryQueueStatus').textContent='Queue check failed: '+e.message});
+
 async function checkCampaignReadiness(){
  $('campaignReadiness').textContent='Checking server configuration…';
  const {data,error}=await sb.functions.invoke('newsletter-admin',{body:{action:'readiness'}});
