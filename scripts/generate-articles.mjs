@@ -1,0 +1,46 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+
+const root=process.cwd();
+const config=await fs.readFile(path.join(root,'supabase-config.js'),'utf8');
+const url=config.match(/MAIKANO_SUPABASE_URL\\s*=\\s*['"]([^'"]+)/)?.[1];
+const key=config.match(/MAIKANO_SUPABASE_ANON_KEY\\s*=\\s*['"]([^'"]+)/)?.[1];
+if(!url||!key) throw new Error('Supabase public URL/key not found in supabase-config.js');
+
+const endpoint=new URL('/rest/v1/articles',url);
+endpoint.search=new URLSearchParams({
+  select:'slug,headline,category,country,summary,body,author,source_url,image_url,published_at',
+  status:'eq.published',
+  order:'published_at.desc',
+  limit:'500'
+}).toString();
+const response=await fetch(endpoint,{headers:{apikey:key,Authorization:'Bearer '+key}});
+if(!response.ok) throw new Error('Supabase article fetch failed: '+response.status+' '+(await response.text()).slice(0,500));
+const articles=await response.json();
+const base='https://africantechnology5-tech.github.io/maikano-news/';
+const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeSlug=value=>String(value||'').trim().toLowerCase().replace(/[^a-z0-9-]+/g,'-').replace(/^-+|-+$/g,'');
+const valid=articles.filter(a=>safeSlug(a.slug)&&a.headline);
+await fs.rm(path.join(root,'articles'),{recursive:true,force:true});
+const sitemapUrls=[
+  base,base+'about.html',base+'editorial-standards.html',base+'contact.html',base+'privacy.html',
+  ...valid.map(a=>base+'articles/'+encodeURIComponent(safeSlug(a.slug))+'/')
+];
+for(const a of valid){
+  const slug=safeSlug(a.slug),canonical=base+'articles/'+encodeURIComponent(slug)+'/';
+  const title=esc(a.headline)+' | MAIKANO NEWS';
+  const description=esc(String(a.summary||'').replace(/\\s+/g,' ').slice(0,160));
+  const image=a.image_url?'<meta property="og:image" content="'+esc(a.image_url)+'"><meta name="twitter:image" content="'+esc(a.image_url)+'">':'';
+  const paragraphs=String(a.body||'').split(/\\r?\\n\\s*\\r?\\n/).filter(Boolean).map(p=>'<p>'+esc(p).replace(/\\r?\\n/g,'<br>')+'</p>').join('\\n');
+  const date=a.published_at?new Date(a.published_at):null;
+  const dateText=date&&!Number.isNaN(date.getTime())?date.toISOString():'';
+  const dateLabel=dateText?new Date(dateText).toLocaleString('en-GB',{dateStyle:'long',timeStyle:'short',timeZone:'UTC'})+' UTC':'';
+  const jsonLd={ '@context':'https://schema.org','@type':'NewsArticle',headline:a.headline,description:a.summary||'',datePublished:dateText||undefined,author:{'@type':'Organization',name:a.author||'MAIKANO NEWS'},publisher:{'@type':'Organization',name:'MAIKANO NEWS'},mainEntityOfPage:canonical,image:a.image_url?[a.image_url]:undefined};
+  const html='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+'</title><meta name="description" content="'+description+'"><link rel="canonical" href="'+canonical+'"><meta name="robots" content="index,follow"><meta property="og:type" content="article"><meta property="og:site_name" content="MAIKANO NEWS"><meta property="og:title" content="'+title+'"><meta property="og:description" content="'+description+'"><meta property="og:url" content="'+canonical+'">'+image+'<meta name="twitter:card" content="'+(a.image_url?'summary_large_image':'summary')+'"><meta name="twitter:title" content="'+title+'"><meta name="twitter:description" content="'+description+'"><script type="application/ld+json">'+JSON.stringify(jsonLd)+'</scr'+'ipt><link rel="stylesheet" href="../../styles.css"></head><body><div class="top"><div class="wrap"><span>MAIKANO NEWS • VERIFIED NEWSROOM</span><span>INDEPENDENT JOURNALISM</span></div></div><header><div class="wrap"><div class="mast"><a class="brand" href="../../index.html">MAIKANO<span> NEWS</span><small>THE WORLD. IN FOCUS.</small></a></div></div></header><main class="wrap" style="max-width:900px;padding-top:32px"><p><a href="../../index.html">← Back to MAIKANO NEWS</a></p><article class="articlePage"><div class="kicker">'+esc(a.category||'News')+(a.country?' • '+esc(a.country):'')+'</div><h1>'+esc(a.headline)+'</h1><p class="meta">'+esc(a.author||'MAIKANO NEWS Desk')+(dateLabel?' · '+esc(dateLabel):'')+'</p>'+(a.image_url?'<img class="articleHeroImage" src="'+esc(a.image_url)+'" alt="'+esc(a.headline)+'">':'')+'<p class="articleSummary">'+esc(a.summary||'')+'</p><div class="articleBody">'+paragraphs+'</div>'+(a.source_url?'<p class="sourceCredit">Source: <a href="'+esc(a.source_url)+'" target="_blank" rel="noopener noreferrer">Original reporting / reference</a></p>':'')+'<p class="meta">Published by MAIKANO NEWS. Contact the newsroom for corrections or clarifications.</p></article></main><footer><div class="wrap foot"><div><strong>MAIKANO<span> NEWS</span></strong><p>Independent Journalism. Global Perspective.</p></div><div class="footlinks"><a href="../../about.html">About</a><a href="../../editorial-standards.html">Editorial Standards</a><a href="../../contact.html">Contact</a><a href="../../privacy.html">Privacy</a></div></div></footer></body></html>';
+  const dir=path.join(root,'articles',slug);
+  await fs.mkdir(dir,{recursive:true});
+  await fs.writeFile(path.join(dir,'index.html'),html);
+}
+const xml='<?xml version="1.0" encoding="UTF-8"?>\\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\\n'+sitemapUrls.map(u=>'  <url><loc>'+esc(u)+'</loc></url>').join('\\n')+'\\n</urlset>\\n';
+await fs.writeFile(path.join(root,'sitemap.xml'),xml);
+console.log('Generated '+valid.length+' SEO article pages and sitemap entries.');
