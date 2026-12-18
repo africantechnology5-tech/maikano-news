@@ -144,10 +144,11 @@ function readCampaignTemplate(){
  return {logo_url:url('campaignLogo'),hero_image_url:url('campaignHeroImage'),stories:[1,2,3].map(n=>({title:$('campaignStory'+n+'Title').value.trim(),url:url('campaignStory'+n+'Url')})).filter(s=>s.title&&s.url)};
 }
 function resetCampaign(){ $('campaignId').value='';$('campaignSubject').value='';$('campaignPreheader').value='';$('campaignBody').value='';['campaignLogo','campaignHeroImage','campaignStory1Title','campaignStory1Url','campaignStory2Title','campaignStory2Url','campaignStory3Title','campaignStory3Url'].forEach(id=>$(id).value='');$('campaignPreview').hidden=true;$('saveCampaign').textContent='Save draft';}
-$('newCampaign').addEventListener('click',()=>{
+$('newCampaign').addEventListener('click',(event)=>{
+ event.preventDefault();
  resetCampaign();
  $('campaignPreview').hidden=true;
- status('New campaign draft form is ready. Enter a subject and newsletter content, then save draft.');
+ $('newCampaignFeedback').textContent='✓ Fresh draft ready. Enter an email subject and newsletter content below, then tap Save draft.';
  $('campaignSubject').focus({preventScroll:true});
  $('campaignSubject').scrollIntoView({behavior:'smooth',block:'center'});
 });
