@@ -40,6 +40,16 @@ function renderArticleList(){
  $('articleList').innerHTML=filtered.length?filtered.map(a=>'<div class="item"><b>'+esc(a.headline)+'</b><small>'+esc(a.category)+' · '+esc(a.country)+' · '+esc(a.status)+(a.status==='scheduled'&&a.scheduled_at?' · '+esc(new Date(a.scheduled_at).toLocaleString()):'')+(a.is_breaking?' · BREAKING':'')+'</small><div class="buttons"><button class="secondary" data-edit="'+a.id+'">Edit</button><button class="secondary" data-delete="'+a.id+'">Delete</button></div></div>').join(''):'<p class="meta">No articles match these filters.</p>';
 }
 async function loadAnalytics(){
+ const {count:viewCount,error:viewCountError}=await sb.from('article_views').select('id',{count:'exact',head:true});
+ if(viewCountError)throw viewCountError;$('statReaderViews').textContent=viewCount??0;
+ const {data:viewRows,error:viewRowsError}=await sb.from('article_views').select('article_id').order('viewed_on',{ascending:false}).limit(10000);
+ if(viewRowsError)throw viewRowsError;
+ const {data:viewArticles,error:viewArticlesError}=await sb.from('articles').select('id,headline').eq('status','published').limit(1000);
+ if(viewArticlesError)throw viewArticlesError;
+ const viewTotals={};(viewRows||[]).forEach(v=>{viewTotals[v.article_id]=(viewTotals[v.article_id]||0)+1});
+ const titles=new Map((viewArticles||[]).map(a=>[a.id,a.headline]));
+ const topViews=Object.entries(viewTotals).sort((a,b)=>b[1]-a[1]).slice(0,5);
+ $('topReadStories').innerHTML=topViews.length?topViews.map(([id,n],i)=>'<div class="barRow"><span>'+(i+1)+'.</span><div>'+esc(titles.get(id)||'Article no longer published')+'</div><b>'+n+'</b></div>').join(''):'<p class="meta">No reader views recorded yet.</p>';
  const ids=[['statPublished','published'],['statDrafts','draft'],['statScheduled','scheduled']];
  const counts=await Promise.all(ids.map(async([id,state])=>{
   const {count,error}=await sb.from('articles').select('id',{count:'exact',head:true}).eq('status',state);
@@ -60,7 +70,7 @@ async function loadAnalytics(){
  const totals={};(cats||[]).forEach(a=>{const key=a.category||'Other';totals[key]=(totals[key]||0)+1});
  const sorted=Object.entries(totals).sort((a,b)=>b[1]-a[1]).slice(0,8),maxCat=Math.max(1,...sorted.map(x=>x[1]));
  $('categoryChart').innerHTML=sorted.length?sorted.map(([name,n])=>'<div class="barRow"><span>'+esc(name)+'</span><div class="barTrack"><div class="barFill" style="width:'+(n/maxCat*100)+'%"></div></div><b>'+n+'</b></div>').join(''):'<p class="meta">No published articles yet.</p>';
- $('analyticsNote').textContent='Status totals are exact database counts. Charts are based on up to 1,000 matching published articles; the 7-day chart counts articles by publication date.';
+ $('analyticsNote').textContent='Status totals and reader-view total are exact counts. Publishing charts use up to 1,000 published articles. Most-read ranking uses up to 10,000 recent daily-unique view records.';
 }
 $('refreshAnalytics').onclick=()=>loadAnalytics().catch(e=>status('Analytics error: '+e.message));
 async function list(){
