@@ -52,3 +52,12 @@ async function loadPublishedArticles(){
  }catch(err){console.error('Could not load published newsroom articles:',err)}
 }
 loadPublishedArticles();
+
+// Accessible mobile navigation drawer
+const menu=$('mobileMenu'),backdrop=$('menuBackdrop'),menuToggle=$('menuToggle');
+function closeMenu(){menu.classList.remove('open');backdrop.classList.remove('open');menu.setAttribute('aria-hidden','true');menuToggle.setAttribute('aria-expanded','false');document.body.classList.remove('menuLocked')}
+function openMenu(){menu.classList.add('open');backdrop.classList.add('open');menu.setAttribute('aria-hidden','false');menuToggle.setAttribute('aria-expanded','true');document.body.classList.add('menuLocked')}
+menuToggle.onclick=openMenu;$('menuClose').onclick=closeMenu;backdrop.onclick=closeMenu;
+document.querySelectorAll('[data-menu-category]').forEach(b=>b.addEventListener('click',()=>{filter(b.dataset.menuCategory);closeMenu();window.scrollTo({top:0,behavior:'smooth'})}));
+$('menuSearch').onsubmit=e=>{e.preventDefault();$('query').value=$('menuQuery').value;search();closeMenu();window.scrollTo({top:0,behavior:'smooth'})};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
