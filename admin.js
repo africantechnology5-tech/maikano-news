@@ -99,6 +99,16 @@ async function loadDeliveryQueueStatus(){
  $('deliveryQueueStatus').textContent='Queued: '+(c.queued??0)+' · Sending: '+(c.sending??0)+' · Sent: '+(c.sent??0)+' · Failed: '+(c.failed??0)+' · Skipped: '+(c.skipped??0)+'. Delivery is disabled.';
 }
 $('refreshDeliveryQueue').onclick=()=>loadDeliveryQueueStatus().catch(e=>{$('deliveryQueueStatus').textContent='Queue check failed: '+e.message});
+$('previewQueuePreparation').onclick=async()=>{
+ const out=$('queuePreparationPreview');out.textContent='Checking campaign and recipient safeguards…';
+ const campaignId=$('campaignId')?.value?.trim();
+ if(!campaignId){out.textContent='Save a campaign draft first, then preview it.';return}
+ const {data,error}=await sb.functions.invoke('newsletter-admin',{body:{action:'queue_preview',campaign_id:campaignId}});
+ if(error||data?.error){out.textContent='Preview failed: '+(data?.error||error.message);return}
+ const b=data.blockers||[];
+ out.textContent='Preview only · '+data.eligible_recipients+' eligible recipients · '+data.missing_unsubscribe_tokens+' missing unsubscribe tokens · sender configured: '+(data.sender_configured?'yes':'no')+'. No queue rows created; no email sent. Blockers: '+b.join(' ');
+};
+
 
 async function checkCampaignReadiness(){
  $('campaignReadiness').textContent='Checking server configuration…';
