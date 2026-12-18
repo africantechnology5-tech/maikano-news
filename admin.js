@@ -97,7 +97,11 @@ async function loadCampaigns(){
  const rows=data||[];$('campaignCount').textContent=rows.length+' saved campaigns';
  $('campaignList').innerHTML=rows.length?rows.map(c=>'<div class="moderationItem"><b>'+esc(c.subject)+'</b><small>'+esc(c.status)+' · updated '+new Date(c.updated_at).toLocaleString()+(c.status==='sent'?' · '+c.recipient_count+' recipients':'')+'</small><div class="buttons">'+(c.status==='draft'||c.status==='failed'?'<button type="button" class="secondary" data-campaign-edit="'+c.id+'">Edit</button><button type="button" class="secondary" data-campaign-delete="'+c.id+'">Delete</button>':'')+'</div></div>').join(''):'<p class="meta">No campaigns yet. Create your first draft above.</p>';
 }
-function resetCampaign(){ $('campaignId').value='';$('campaignSubject').value='';$('campaignPreheader').value='';$('campaignBody').value='';$('campaignPreview').hidden=true;$('saveCampaign').textContent='Save draft';}
+function readCampaignTemplate(){
+ const url=id=>{const v=$(id).value.trim();if(!v)return '';try{const u=new URL(v);return u.protocol==='https:'?u.href:''}catch{return ''}};
+ return {logo_url:url('campaignLogo'),hero_image_url:url('campaignHeroImage'),stories:[1,2,3].map(n=>({title:$('campaignStory'+n+'Title').value.trim(),url:url('campaignStory'+n+'Url')})).filter(s=>s.title&&s.url)};
+}
+function resetCampaign(){ $('campaignId').value='';$('campaignSubject').value='';$('campaignPreheader').value='';$('campaignBody').value='';['campaignLogo','campaignHeroImage','campaignStory1Title','campaignStory1Url','campaignStory2Title','campaignStory2Url','campaignStory3Title','campaignStory3Url'].forEach(id=>$(id).value='');$('campaignPreview').hidden=true;$('saveCampaign').textContent='Save draft';}
 $('newCampaign').onclick=resetCampaign;
 $('clearCampaign').onclick=resetCampaign;
 $('campaignForm').addEventListener('submit',async e=>{
@@ -105,21 +109,29 @@ $('campaignForm').addEventListener('submit',async e=>{
  const subject=$('campaignSubject').value.trim(),preheader=$('campaignPreheader').value.trim(),body=$('campaignBody').value.trim();
  if(subject.length<3||body.length<10){status('Add a subject and at least 10 characters of content.');return}
  const id=$('campaignId').value;
- const payload={subject,preheader,body,status:'draft',updated_at:new Date().toISOString()};
+ const template=readCampaignTemplate();const payload={subject,preheader,body,template,status:'draft',updated_at:new Date().toISOString()};
  const result=id?await sb.from('newsletter_campaigns').update(payload).eq('id',id).eq('status','draft'):await sb.from('newsletter_campaigns').insert({...payload,created_by:(await sb.auth.getUser()).data.user?.id});
  if(result.error){status('Could not save campaign: '+result.error.message);return}
  status('Campaign draft saved. No email has been sent.');resetCampaign();await loadCampaigns();
 });
 $('previewCampaign').onclick=()=>{
  const box=$('campaignPreview');box.hidden=false;box.replaceChildren();
- const title=document.createElement('h3');title.textContent=$('campaignSubject').value.trim()||'Newsletter subject';
- const pre=document.createElement('p');pre.textContent=$('campaignPreheader').value.trim();
- const content=document.createElement('p');content.style.whiteSpace='pre-wrap';content.textContent=$('campaignBody').value;
- box.append(title,pre,content);
+ const t=readCampaignTemplate();
+ const card=document.createElement('div');card.style.cssText='max-width:620px;margin:10px auto;padding:22px;background:#fff;color:#202124;border:1px solid #ddd;font-family:Arial,sans-serif';
+ const addText=(tag,value,css)=>{const el=document.createElement(tag);el.textContent=value;if(css)el.style.cssText=css;card.appendChild(el);return el};
+ if(t.logo_url){const img=document.createElement('img');img.src=t.logo_url;img.alt='MAIKANO NEWS logo';img.style.cssText='max-width:180px;max-height:65px;object-fit:contain';card.appendChild(img)}
+ addText('p','MAIKANO NEWS','font-size:12px;font-weight:bold;letter-spacing:2px;color:#b5121b');
+ addText('h2',$('campaignSubject').value.trim()||'Newsletter subject','font-size:25px;line-height:1.25;margin:12px 0');
+ addText('p',$('campaignPreheader').value.trim(),'color:#666;font-size:14px');
+ if(t.hero_image_url){const img=document.createElement('img');img.src=t.hero_image_url;img.alt='Newsletter main image';img.style.cssText='width:100%;height:auto;max-height:280px;object-fit:cover';card.appendChild(img)}
+ const body=addText('p',$('campaignBody').value,'white-space:pre-wrap;line-height:1.65;font-size:15px');
+ t.stories.forEach(s=>{const a=document.createElement('a');a.textContent=s.title;a.href=s.url;a.target='_blank';a.rel='noopener noreferrer';a.style.cssText='display:block;padding:12px 0;border-top:1px solid #ddd;color:#b5121b;font-weight:bold';card.appendChild(a)});
+ addText('p','You are receiving this email because you confirmed a MAIKANO NEWS newsletter subscription. An unsubscribe link will be included in any future delivered campaign.','font-size:11px;color:#666;border-top:1px solid #ddd;padding-top:12px');
+ box.appendChild(card);
 };
 document.addEventListener('click',async e=>{
  const edit=e.target.closest('[data-campaign-edit]'),del=e.target.closest('[data-campaign-delete]');
- if(edit&&sb){const {data,error}=await sb.from('newsletter_campaigns').select('id,subject,preheader,body,status').eq('id',edit.dataset.campaignEdit).single();if(error){status(error.message);return}if(data.status!=='draft'&&data.status!=='failed'){status('Only draft or failed campaigns can be edited.');return}$('campaignId').value=data.id;$('campaignSubject').value=data.subject;$('campaignPreheader').value=data.preheader||'';$('campaignBody').value=data.body;$('saveCampaign').textContent='Update draft';$('campaignPreview').hidden=true;window.scrollTo({top:$('campaignPanel').offsetTop,behavior:'smooth'});}
+ if(edit&&sb){const {data,error}=await sb.from('newsletter_campaigns').select('id,subject,preheader,body,template,status').eq('id',edit.dataset.campaignEdit).single();if(error){status(error.message);return}if(data.status!=='draft'&&data.status!=='failed'){status('Only draft or failed campaigns can be edited.');return}$('campaignId').value=data.id;$('campaignSubject').value=data.subject;$('campaignPreheader').value=data.preheader||'';$('campaignBody').value=data.body;const t=data.template||{};$('campaignLogo').value=t.logo_url||'';$('campaignHeroImage').value=t.hero_image_url||'';(t.stories||[]).forEach((s,i)=>{const n=i+1;if(n<=3){$('campaignStory'+n+'Title').value=s.title||'';$('campaignStory'+n+'Url').value=s.url||''}});$('saveCampaign').textContent='Update draft';$('campaignPreview').hidden=true;window.scrollTo({top:$('campaignPanel').offsetTop,behavior:'smooth'});}
  if(del&&sb&&confirm('Delete this campaign draft permanently?')){const {error}=await sb.from('newsletter_campaigns').delete().eq('id',del.dataset.campaignDelete).eq('status','draft');if(error){status('Could not delete campaign: '+error.message);return}status('Campaign draft deleted.');await loadCampaigns();}
 });
 async function loadComments(){
