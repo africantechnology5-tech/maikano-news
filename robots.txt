@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://africantechnology5-tech.github.io/maikano-news/sitemap.xml
