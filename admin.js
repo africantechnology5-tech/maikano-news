@@ -129,6 +129,16 @@ $('campaignForm').addEventListener('submit',async e=>{
  if(result.error){status('Could not save campaign: '+result.error.message);return}
  status('Campaign draft saved. No email has been sent.');resetCampaign();await loadCampaigns();
 });
+$('testCampaign').onclick=async()=>{
+ const campaignId=$('campaignId').value;
+ if(!campaignId){status('Save the campaign, then reopen it from Saved campaigns before sending a test.');return}
+ if(!confirm('Send a test email for this saved draft only to the verified email address of the signed-in editor account?'))return;
+ $('testCampaign').disabled=true;status('Sending test email to the signed-in editor account…');
+ try{const {data,error}=await sb.functions.invoke('newsletter-admin',{body:{action:'test_send',campaign_id:campaignId}});
+  if(error)throw error;if(data?.error)throw new Error(data.error);
+  status('Test email accepted for '+data.recipient+'. Check that editor inbox. No subscribers were emailed.');
+ }catch(e){status('Test email failed: '+e.message)}finally{$('testCampaign').disabled=false}
+};
 $('previewCampaign').onclick=()=>{
  const box=$('campaignPreview');box.hidden=false;box.replaceChildren();
  const t=readCampaignTemplate();
