@@ -40,18 +40,27 @@ const $=id=>document.getElementById(id);function card(s){const i=stories.indexOf
 // Load verified newsroom submissions from Supabase. Static demo cards remain clearly labelled.
 function escapeHtml(v){return String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function escapeAttr(v){return escapeHtml(v).replace(/\s/g,'%20')}
+let newsroomClient=null;
+let newsroomLoaded=false;
 async function loadPublishedArticles(){
  if(!window.supabase||!window.MAIKANO_SUPABASE_URL||!window.MAIKANO_SUPABASE_ANON_KEY)return;
  try{
-  const client=window.supabase.createClient(window.MAIKANO_SUPABASE_URL,window.MAIKANO_SUPABASE_ANON_KEY);
-  const {data,error}=await client.from('articles').select('id,slug,headline,category,country,summary,body,author,source_url,image_url,published_at,is_breaking').eq('status','published').order('published_at',{ascending:false}).limit(30);
+  newsroomClient=newsroomClient||window.supabase.createClient(window.MAIKANO_SUPABASE_URL,window.MAIKANO_SUPABASE_ANON_KEY);
+  const {data,error}=await newsroomClient.from('articles').select('id,slug,headline,category,country,summary,body,author,source_url,image_url,published_at,is_breaking').eq('status','published').order('published_at',{ascending:false}).limit(30);
   if(error)throw error;
-  if(!data||!data.length)return;
-  const live=data.map(a=>{const s=[a.category||'Europe',a.headline,a.summary||'', '',a.country||'', 'published',a.author||'MAIKANO NEWS Desk',a.published_at||new Date().toISOString(),a.source_url||'',a.body||'',a.image_url||''];s.articleId=a.id;s.slug=a.slug;s.isBreaking=!!a.is_breaking;return s});
-  stories.unshift(...live);render();updateBreakingBanner();const requested=new URLSearchParams(location.search).get('article');if(requested){const idx=stories.findIndex(s=>s.slug===requested);if(idx>=0)openStory(idx,false)}
+  const existing=new Set(stories.filter(s=>s.articleId).map(s=>s.articleId));
+  const live=(data||[]).filter(a=>!existing.has(a.id)).map(a=>{const s=[a.category||'Europe',a.headline,a.summary||'', '',a.country||'', 'published',a.author||'MAIKANO NEWS Desk',a.published_at||new Date().toISOString(),a.source_url||'',a.body||'',a.image_url||''];s.articleId=a.id;s.slug=a.slug;s.isBreaking=!!a.is_breaking;return s});
+  if(live.length)stories.unshift(...live);
+  // Refresh breaking flags even when the article itself was already loaded.
+  (data||[]).forEach(a=>{const item=stories.find(s=>s.articleId===a.id);if(item)item.isBreaking=!!a.is_breaking});
+  render();updateBreakingBanner();newsroomLoaded=true;
+  const requested=new URLSearchParams(location.search).get('article');if(requested){const idx=stories.findIndex(s=>s.slug===requested);if(idx>=0&&!$('modal').classList.contains('open'))openStory(idx,false)}
  }catch(err){console.error('Could not load published newsroom articles:',err)}
 }
 loadPublishedArticles();
+// Keep the public homepage fresh without requiring visitors to reload.
+window.setInterval(loadPublishedArticles,60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&newsroomLoaded)loadPublishedArticles()});
 
 // Accessible mobile navigation drawer
 const menu=$('mobileMenu'),backdrop=$('menuBackdrop'),menuToggle=$('menuToggle');
