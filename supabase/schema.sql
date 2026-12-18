@@ -63,3 +63,24 @@ begin
  end if;
 end $$;
 select cron.schedule('maikano-publish-scheduled-articles','* * * * *',$job$select private.publish_scheduled_articles();$job$);
+
+
+create table if not exists public.article_views (
+ id bigint generated always as identity primary key,
+ article_id uuid not null references public.articles(id) on delete cascade,
+ visitor_id uuid not null,
+ viewed_on date not null default (now() at time zone 'utc')::date,
+ created_at timestamptz not null default now(),
+ constraint article_views_one_per_day unique(article_id, visitor_id, viewed_on)
+);
+alter table public.article_views enable row level security;
+drop policy if exists "Public record published article views" on public.article_views;
+drop policy if exists "Editors read article views" on public.article_views;
+create policy "Public record published article views" on public.article_views for insert to anon, authenticated
+ with check (exists(select 1 from public.articles a where a.id=article_id and a.status='published'));
+create policy "Editors read article views" on public.article_views for select to authenticated
+ using ((auth.jwt()->'app_metadata'->>'role')='editor');
+grant insert on public.article_views to anon, authenticated;
+grant select on public.article_views to authenticated;
+grant usage, select on sequence public.article_views_id_seq to anon, authenticated;
+create index if not exists article_views_article_day_idx on public.article_views(article_id, viewed_on desc);
