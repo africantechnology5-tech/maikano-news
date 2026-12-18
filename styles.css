@@ -172,3 +172,9 @@ footer{background:#141414;border-top:4px solid var(--red)}
 
 /* Reader comments */
 .commentsBox{border-top:1px solid var(--line);margin-top:28px;padding-top:18px}.commentsBox h3{font-size:21px}.commentForm{display:grid;gap:8px;margin-top:18px}.commentForm label{font-size:13px;font-weight:bold}.commentForm input,.commentForm textarea{width:100%;padding:11px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);font:inherit}.commentForm button{justify-self:start;padding:10px 14px;cursor:pointer}.commentHoneypot{position:absolute!important;left:-10000px!important;width:1px!important;height:1px!important}.readerComment{border-top:1px solid var(--line);padding:12px 0}.readerComment small{display:block;color:var(--muted);font-size:11px}.readerComment p{margin:7px 0}
+
+/* Newsletter consent controls */
+.newsletterConsent{display:flex;align-items:flex-start;gap:7px;font-size:11px;line-height:1.35;color:var(--muted);margin:4px 0}
+.newsletterConsent input{width:auto;flex:0 0 auto;margin:2px 0}
+.newsletter small{display:block;line-height:1.45;margin-top:8px}
+.newsletter small a{color:var(--red)}
