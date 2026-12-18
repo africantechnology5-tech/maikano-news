@@ -85,12 +85,25 @@ document.addEventListener('click',async e=>{
 });
 
 async function loadCampaignAudience(){
- const {data,error}=await sb.functions.invoke('newsletter-admin',{body:{action:'audience'}});
- if(error)throw error;
- if(data?.error)throw new Error(data.error);
- $('campaignAudience').textContent=(data.eligible_recipients??0)+' eligible recipients · server-verified active, consented, confirmed addresses.';
+ const out=$('campaignAudience'),button=$('refreshCampaignAudience');
+ if(!sb){out.textContent='Please sign in again as an editor.';return}
+ out.textContent='Checking eligible recipients…';
+ button.disabled=true;button.textContent='Checking…';
+ try{
+  const {data,error}=await sb.functions.invoke('newsletter-admin',{body:{action:'audience'}});
+  if(error)throw error;
+  if(data?.error)throw new Error(data.error);
+  const count=Number(data?.eligible_recipients);
+  if(!Number.isFinite(count))throw new Error('The server returned an unexpected audience count.');
+  out.textContent=count+' eligible recipients · active, consented and confirmed email addresses only.';
+ }catch(e){
+  out.textContent='Could not check audience: '+(e?.message||'Unknown error')+'. Check your editor sign-in and try again.';
+  throw e;
+ }finally{
+  button.disabled=false;button.textContent='Refresh audience count';
+ }
 }
-$('refreshCampaignAudience').onclick=()=>loadCampaignAudience().catch(e=>status('Audience count error: '+e.message));
+$('refreshCampaignAudience').onclick=()=>loadCampaignAudience().catch(e=>console.warn('Audience count check failed:',e));
 async function loadDeliveryQueueStatus(){
  $('deliveryQueueStatus').textContent='Checking private delivery queue…';
  const {data,error}=await sb.functions.invoke('newsletter-admin',{body:{action:'queue_status'}});
