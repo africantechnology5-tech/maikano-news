@@ -1,18 +1,18 @@
 # MAIKANO NEWS
-**The World. In Focus.** — Independent Journalism. Global Perspective.
+Europe-first English-language news website prototype.
 
-English-only international news website prototype with original branding.
+## Secure newsroom CMS setup
+The CMS uses Supabase Auth, PostgreSQL and Row Level Security. It does not use a service-role key in browser code.
 
-## Features
-- Responsive homepage and mobile navigation
-- World, Africa, Nigeria, Politics, Business, Technology, Science, Health, Sport, Entertainment, Climate, Video and Podcasts sections
-- Search and category filtering
-- Article preview pages
-- Dark mode
-- Demo newsletter interaction
+1. Create a Supabase project.
+2. Run `supabase/schema.sql` in Supabase SQL Editor.
+3. Create your editor user in Supabase Authentication.
+4. Grant editor role using SQL (replace the UUID):
 
-## Content notice
-All headlines and summaries currently included are fictional sample content for design and testing. They are not live reporting. A verified news source, editorial review, CMS, database and newsletter delivery still need to be connected.
+```sql
+update auth.users set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) || '{"role":"editor"}'::jsonb where id = 'YOUR-USER-UUID';
+```
+5. Copy Project URL and publishable/anon key from Project Settings → API into `supabase-config.js`. Never use the service_role/secret key.
+6. Open `admin.html`, sign in, create drafts and publish.
 
-## Run
-Open `index.html` in a modern browser.
+RLS allows public reads only for published stories and CRUD only to authenticated users whose JWT app_metadata role is editor. Homepage is not yet connected to the articles table; that is the next integration step. Verify reporting and image rights before publishing.
