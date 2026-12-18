@@ -91,6 +91,21 @@ async function loadCampaignAudience(){
  $('campaignAudience').textContent=(data.eligible_recipients??0)+' eligible recipients · server-verified active, consented, confirmed addresses.';
 }
 $('refreshCampaignAudience').onclick=()=>loadCampaignAudience().catch(e=>status('Audience count error: '+e.message));
+async function checkCampaignReadiness(){
+ $('campaignReadiness').textContent='Checking server configuration…';
+ const {data,error}=await sb.functions.invoke('newsletter-admin',{body:{action:'readiness'}});
+ if(error)throw error;if(data?.error)throw new Error(data.error);
+ const items=[
+  ['Sender API key',data.resend_configured],
+  ['Verified sender address configured',data.sender_configured],
+  ['Eligible confirmed subscribers',data.eligible_recipients>0],
+  ['Delivery mode',false]
+ ];
+ $('campaignReadiness').replaceChildren();
+ items.forEach(([label,ok])=>{const p=document.createElement('p');p.textContent=(ok?'✓ ':'• ')+label+(label==='Eligible confirmed subscribers'?' ('+data.eligible_recipients+')':'');p.style.color=ok?'#187443':'#a15b00';$('campaignReadiness').appendChild(p)});
+ const note=document.createElement('p');note.textContent='Sending remains disabled until the sender domain is verified, test delivery is reviewed, and the owner explicitly approves activation.';$('campaignReadiness').appendChild(note);
+}
+$('checkCampaignReadiness').onclick=()=>checkCampaignReadiness().catch(e=>{$('campaignReadiness').textContent='Readiness check failed: '+e.message});
 async function loadCampaigns(){
  const {data,error}=await sb.from('newsletter_campaigns').select('id,subject,preheader,status,recipient_count,failed_count,created_at,updated_at,sent_at').order('updated_at',{ascending:false}).limit(200);
  if(error)throw error;
