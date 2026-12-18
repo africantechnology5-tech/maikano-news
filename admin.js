@@ -85,9 +85,10 @@ document.addEventListener('click',async e=>{
 });
 
 async function loadCampaignAudience(){
- const {count,error}=await sb.from('newsletter_signups').select('id',{count:'exact',head:true}).eq('status','active').eq('consent',true).not('confirmed_at','is',null);
+ const {data,error}=await sb.functions.invoke('newsletter-admin',{body:{action:'audience'}});
  if(error)throw error;
- $('campaignAudience').textContent=(count??0)+' eligible recipients · active, consent recorded, and email confirmed. Unconfirmed, pending, and unsubscribed addresses are excluded.';
+ if(data?.error)throw new Error(data.error);
+ $('campaignAudience').textContent=(data.eligible_recipients??0)+' eligible recipients · server-verified active, consented, confirmed addresses.';
 }
 $('refreshCampaignAudience').onclick=()=>loadCampaignAudience().catch(e=>status('Audience count error: '+e.message));
 async function loadCampaigns(){
