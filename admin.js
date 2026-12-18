@@ -95,15 +95,23 @@ async function checkCampaignReadiness(){
  $('campaignReadiness').textContent='Checking server configuration…';
  const {data,error}=await sb.functions.invoke('newsletter-admin',{body:{action:'readiness'}});
  if(error)throw error;if(data?.error)throw new Error(data.error);
+ let unsubscribe={eligible_recipients:0,missing_unsubscribe_tokens:null,ready:false};
+ try{
+  const check=await sb.functions.invoke('newsletter-admin',{body:{action:'unsubscribe_readiness'}});
+  if(check.error)throw check.error;
+  if(check.data?.error)throw new Error(check.data.error);
+  unsubscribe=check.data;
+ }catch(e){console.warn('Unsubscribe readiness check failed',e)}
  const items=[
   ['Sender API key',data.resend_configured],
   ['Sender address configured',data.sender_configured],
   ['Eligible confirmed subscribers',data.eligible_recipients>0],
+  ['Unsubscribe token records present',unsubscribe.missing_unsubscribe_tokens===0&&unsubscribe.eligible_recipients>0],
   ['Delivery mode',false]
  ];
  $('campaignReadiness').replaceChildren();
  items.forEach(([label,ok])=>{const p=document.createElement('p');p.textContent=(ok?'✓ ':'• ')+label+(label==='Eligible confirmed subscribers'?' ('+data.eligible_recipients+')':'');p.style.color=ok?'#187443':'#a15b00';$('campaignReadiness').appendChild(p)});
- const note=document.createElement('p');note.textContent='Sending remains disabled until the sender domain is verified, test delivery is reviewed, and the owner explicitly approves activation.';$('campaignReadiness').appendChild(note);
+ const note=document.createElement('p');note.textContent='Sending remains disabled. Before any future campaign, the server must issue a fresh unique unsubscribe token per recipient and include that recipient’s unsubscribe link. Existing stored token hashes cannot be turned back into links. '+(unsubscribe.missing_unsubscribe_tokens===null?'Unsubscribe check could not be completed.':unsubscribe.missing_unsubscribe_tokens+' eligible address(es) are missing a stored unsubscribe token hash.');$('campaignReadiness').appendChild(note);
 }
 $('checkCampaignReadiness').onclick=()=>checkCampaignReadiness().catch(e=>{$('campaignReadiness').textContent='Readiness check failed: '+e.message});
 async function loadCampaigns(){
