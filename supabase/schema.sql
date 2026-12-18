@@ -115,20 +115,30 @@ create index if not exists article_comments_article_status_created_idx on public
 
 
 -- Newsletter sign-up collection. Delivery and confirmation are intentionally handled separately.
+
+-- Newsletter sign-ups are pending until a verified email workflow is configured.
 create table if not exists public.newsletter_signups (
  id uuid primary key default gen_random_uuid(),
- email text not null check (char_length(email) between 6 and 254 and email = lower(btrim(email)) and email ~ '^[A-Za-z0-9.!#$%&''*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$'),
+ email text not null check (char_length(email) between 6 and 254 and email = lower(btrim(email)) and email ~ '^[A-Za-z0-9.!#$%&''*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+$'),
  status text not null default 'pending' check (status in ('pending')),
+ consent boolean not null default false check (consent = true),
+ consent_at timestamptz,
  created_at timestamptz not null default now()
 );
+alter table public.newsletter_signups add column if not exists consent boolean not null default false;
+alter table public.newsletter_signups add column if not exists consent_at timestamptz;
 create unique index if not exists newsletter_signups_email_unique on public.newsletter_signups (email);
 create index if not exists newsletter_signups_created_at_idx on public.newsletter_signups (created_at desc);
 alter table public.newsletter_signups enable row level security;
 drop policy if exists "Public submit newsletter signups" on public.newsletter_signups;
 drop policy if exists "Editors read newsletter signups" on public.newsletter_signups;
 drop policy if exists "Editors delete newsletter signups" on public.newsletter_signups;
-create policy "Public submit newsletter signups" on public.newsletter_signups for insert to anon, authenticated with check (status='pending' and email=lower(btrim(email)) and char_length(email) between 6 and 254);
-create policy "Editors read newsletter signups" on public.newsletter_signups for select to authenticated using ((auth.jwt()->'app_metadata'->>'role')='editor');
-create policy "Editors delete newsletter signups" on public.newsletter_signups for delete to authenticated using ((auth.jwt()->'app_metadata'->>'role')='editor');
+create policy "Public submit newsletter signups" on public.newsletter_signups
+ for insert to anon, authenticated
+ with check (status='pending' and consent=true and email=lower(btrim(email)) and char_length(email) between 6 and 254);
+create policy "Editors read newsletter signups" on public.newsletter_signups
+ for select to authenticated using ((auth.jwt()->'app_metadata'->>'role')='editor');
+create policy "Editors delete newsletter signups" on public.newsletter_signups
+ for delete to authenticated using ((auth.jwt()->'app_metadata'->>'role')='editor');
 grant insert on public.newsletter_signups to anon, authenticated;
 grant select, delete on public.newsletter_signups to authenticated;
