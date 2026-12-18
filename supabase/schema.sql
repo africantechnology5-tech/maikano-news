@@ -84,3 +84,31 @@ grant insert on public.article_views to anon, authenticated;
 grant select on public.article_views to authenticated;
 grant usage, select on sequence public.article_views_id_seq to anon, authenticated;
 create index if not exists article_views_article_day_idx on public.article_views(article_id, viewed_on desc);
+
+
+create table if not exists public.article_comments (
+ id uuid primary key default gen_random_uuid(),
+ article_id uuid not null references public.articles(id) on delete cascade,
+ author_name text not null check (char_length(btrim(author_name)) between 2 and 40),
+ body text not null check (char_length(btrim(body)) between 3 and 1000),
+ status text not null default 'pending' check (status in ('pending','approved','rejected')),
+ created_at timestamptz not null default now()
+);
+alter table public.article_comments enable row level security;
+drop policy if exists "Public read approved comments" on public.article_comments;
+drop policy if exists "Public submit pending comments" on public.article_comments;
+drop policy if exists "Editors read all comments" on public.article_comments;
+drop policy if exists "Editors update comments" on public.article_comments;
+drop policy if exists "Editors delete comments" on public.article_comments;
+create policy "Public read approved comments" on public.article_comments for select to anon, authenticated
+ using (status='approved' and exists(select 1 from public.articles a where a.id=article_id and a.status='published'));
+create policy "Public submit pending comments" on public.article_comments for insert to anon, authenticated
+ with check (status='pending' and char_length(btrim(author_name)) between 2 and 40 and char_length(btrim(body)) between 3 and 1000
+ and exists(select 1 from public.articles a where a.id=article_id and a.status='published'));
+create policy "Editors read all comments" on public.article_comments for select to authenticated using ((auth.jwt()->'app_metadata'->>'role')='editor');
+create policy "Editors update comments" on public.article_comments for update to authenticated using ((auth.jwt()->'app_metadata'->>'role')='editor')
+ with check ((auth.jwt()->'app_metadata'->>'role')='editor' and status in ('pending','approved','rejected'));
+create policy "Editors delete comments" on public.article_comments for delete to authenticated using ((auth.jwt()->'app_metadata'->>'role')='editor');
+grant select, insert on public.article_comments to anon, authenticated;
+grant update, delete on public.article_comments to authenticated;
+create index if not exists article_comments_article_status_created_idx on public.article_comments(article_id,status,created_at desc);
