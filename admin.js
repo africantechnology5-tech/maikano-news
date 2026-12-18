@@ -97,7 +97,7 @@ async function checkCampaignReadiness(){
  if(error)throw error;if(data?.error)throw new Error(data.error);
  const items=[
   ['Sender API key',data.resend_configured],
-  ['Verified sender address configured',data.sender_configured],
+  ['Sender address configured',data.sender_configured],
   ['Eligible confirmed subscribers',data.eligible_recipients>0],
   ['Delivery mode',false]
  ];
