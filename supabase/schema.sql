@@ -1,3 +1,4 @@
+create extension if not exists pg_cron;
 create table if not exists public.articles (
  id uuid primary key default gen_random_uuid(),
  slug text not null unique,
@@ -36,3 +37,29 @@ grant insert, update, delete on public.articles to authenticated;
 create index if not exists articles_published_at_idx on public.articles(published_at desc) where status='published';
 create index if not exists articles_breaking_published_idx on public.articles(published_at desc) where status='published' and is_breaking=true;
 create index if not exists articles_scheduled_at_idx on public.articles(scheduled_at) where status='scheduled';
+
+create schema if not exists private;
+revoke all on schema private from public, anon, authenticated;
+create or replace function private.publish_scheduled_articles()
+returns integer
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare changed_count integer;
+begin
+ update public.articles
+ set status='published', published_at=scheduled_at, scheduled_at=null, updated_at=now()
+ where status='scheduled' and scheduled_at is not null and scheduled_at<=now();
+ get diagnostics changed_count = row_count;
+ return changed_count;
+end;
+$$;
+revoke all on function private.publish_scheduled_articles() from public, anon, authenticated;
+do $$
+begin
+ if exists(select 1 from cron.job where jobname='maikano-publish-scheduled-articles') then
+  perform cron.unschedule('maikano-publish-scheduled-articles');
+ end if;
+end $$;
+select cron.schedule('maikano-publish-scheduled-articles','* * * * *',$job$select private.publish_scheduled_articles();$job$);
