@@ -159,9 +159,14 @@ $('campaignForm').addEventListener('submit',async e=>{
  if(subject.length<3||body.length<10){status('Add a subject and at least 10 characters of content.');return}
  const id=$('campaignId').value;
  const template=readCampaignTemplate();const payload={subject,preheader,body,template,status:'draft',updated_at:new Date().toISOString()};
- const result=id?await sb.from('newsletter_campaigns').update(payload).eq('id',id).eq('status','draft'):await sb.from('newsletter_campaigns').insert({...payload,created_by:(await sb.auth.getUser()).data.user?.id});
+ const result=id
+  ?await sb.from('newsletter_campaigns').update(payload).eq('id',id).eq('status','draft').select('id').single()
+  :await sb.from('newsletter_campaigns').insert({...payload,created_by:(await sb.auth.getUser()).data.user?.id}).select('id').single();
  if(result.error){status('Could not save campaign: '+result.error.message);return}
- status('Campaign draft saved. No email has been sent.');resetCampaign();await loadCampaigns();
+ $('campaignId').value=result.data.id;
+ $('saveCampaign').textContent='Update draft';
+ $('newCampaignFeedback').textContent='✓ Draft saved. Your subject and content remain in the form; you can preview or continue editing.';
+ status('Campaign draft saved. No email has been sent.');await loadCampaigns();
 });
 $('testCampaign').onclick=async()=>{
  const campaignId=$('campaignId').value;
@@ -181,7 +186,7 @@ $('previewCampaign').onclick=()=>{
  if(t.logo_url){const img=document.createElement('img');img.src=t.logo_url;img.alt='MAIKANO NEWS logo';img.style.cssText='max-width:180px;max-height:65px;object-fit:contain';card.appendChild(img)}
  addText('p','MAIKANO NEWS','font-size:12px;font-weight:bold;letter-spacing:2px;color:#b5121b');
  addText('h2',$('campaignSubject').value.trim()||'Newsletter subject','font-size:25px;line-height:1.25;margin:12px 0');
- addText('p',$('campaignPreheader').value.trim(),'color:#666;font-size:14px');
+ const preheader=$('campaignPreheader').value.trim();if(preheader)addText('p',preheader,'color:#666;font-size:14px');
  if(t.hero_image_url){const img=document.createElement('img');img.src=t.hero_image_url;img.alt='Newsletter main image';img.style.cssText='width:100%;height:auto;max-height:280px;object-fit:cover';card.appendChild(img)}
  const body=addText('p',$('campaignBody').value,'white-space:pre-wrap;line-height:1.65;font-size:15px');
  t.stories.forEach(s=>{const a=document.createElement('a');a.textContent=s.title;a.href=s.url;a.target='_blank';a.rel='noopener noreferrer';a.style.cssText='display:block;padding:12px 0;border-top:1px solid #ddd;color:#b5121b;font-weight:bold';card.appendChild(a)});
