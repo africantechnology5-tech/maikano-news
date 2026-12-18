@@ -181,17 +181,27 @@ $('testCampaign').onclick=async()=>{
 $('previewCampaign').onclick=()=>{
  const box=$('campaignPreview');box.hidden=false;box.replaceChildren();
  const t=readCampaignTemplate();
- const card=document.createElement('div');card.style.cssText='max-width:620px;margin:10px auto;padding:22px;background:#fff;color:#202124;border:1px solid #ddd;font-family:Arial,sans-serif';
- const addText=(tag,value,css)=>{const el=document.createElement(tag);el.textContent=value;if(css)el.style.cssText=css;card.appendChild(el);return el};
- if(t.logo_url){const img=document.createElement('img');img.src=t.logo_url;img.alt='MAIKANO NEWS logo';img.style.cssText='max-width:180px;max-height:65px;object-fit:contain';card.appendChild(img)}
- addText('p','MAIKANO NEWS','font-size:12px;font-weight:bold;letter-spacing:2px;color:#b5121b');
- addText('h2',$('campaignSubject').value.trim()||'Newsletter subject','font-size:25px;line-height:1.25;margin:12px 0');
- const preheader=$('campaignPreheader').value.trim();if(preheader)addText('p',preheader,'color:#666;font-size:14px');
- if(t.hero_image_url){const img=document.createElement('img');img.src=t.hero_image_url;img.alt='Newsletter main image';img.style.cssText='width:100%;height:auto;max-height:280px;object-fit:cover';card.appendChild(img)}
- const body=addText('p',$('campaignBody').value,'white-space:pre-wrap;line-height:1.65;font-size:15px');
- t.stories.forEach(s=>{const a=document.createElement('a');a.textContent=s.title;a.href=s.url;a.target='_blank';a.rel='noopener noreferrer';a.style.cssText='display:block;padding:12px 0;border-top:1px solid #ddd;color:#b5121b;font-weight:bold';card.appendChild(a)});
- addText('p','You are receiving this email because you confirmed a MAIKANO NEWS newsletter subscription. An unsubscribe link will be included in any future delivered campaign.','font-size:11px;color:#666;border-top:1px solid #ddd;padding-top:12px');
- box.appendChild(card);
+ const card=document.createElement('div');
+ card.style.cssText='max-width:640px;margin:18px auto;background:#fff;color:#202124;border:1px solid #e5e7eb;border-radius:8px;overflow:hidden;font-family:Arial,Helvetica,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.08)';
+ const mast=document.createElement('div');mast.style.cssText='background:#151515;padding:22px 26px;border-bottom:5px solid #b5121b;display:flex;align-items:center;justify-content:space-between;gap:12px';
+ const brand=document.createElement('div');brand.textContent='MAIKANO NEWS';brand.style.cssText='font-size:18px;letter-spacing:3px;font-weight:800;color:#fff';
+ const edition=document.createElement('div');edition.textContent='GLOBAL NEWS BRIEFING';edition.style.cssText='font-size:10px;letter-spacing:1.5px;color:#ddd;text-align:right';
+ mast.append(brand,edition);card.appendChild(mast);
+ const inner=document.createElement('div');inner.style.cssText='padding:28px 26px';
+ const addText=(tag,value,css,parent=inner)=>{const el=document.createElement(tag);el.textContent=value;if(css)el.style.cssText=css;parent.appendChild(el);return el};
+ if(t.logo_url){const img=document.createElement('img');img.src=t.logo_url;img.alt='MAIKANO NEWS logo';img.style.cssText='max-width:170px;max-height:58px;object-fit:contain;margin-bottom:16px';inner.appendChild(img)}
+ addText('p','YOUR NEWSLETTER UPDATE','font-size:11px;font-weight:700;letter-spacing:2px;color:#b5121b;margin:0 0 10px');
+ addText('h1',$('campaignSubject').value.trim()||'Newsletter subject','font-size:30px;line-height:1.18;margin:0 0 14px;color:#171717');
+ const preheader=$('campaignPreheader').value.trim();if(preheader)addText('p',preheader,'font-size:16px;line-height:1.55;color:#666;margin:0 0 22px');
+ if(t.hero_image_url){const img=document.createElement('img');img.src=t.hero_image_url;img.alt='Newsletter main image';img.style.cssText='display:block;width:100%;height:auto;max-height:300px;object-fit:cover;border-radius:5px;margin:18px 0 24px';inner.appendChild(img)}
+ const body=addText('div',$('campaignBody').value,'white-space:pre-wrap;line-height:1.8;font-size:15px;color:#333');
+ body.style.margin='20px 0 26px';
+ if(t.stories.length){addText('h2','TOP STORIES','font-size:13px;letter-spacing:1.8px;border-top:1px solid #ddd;padding-top:20px;margin:22px 0 8px');t.stories.forEach(s=>{const a=document.createElement('a');a.textContent=s.title+'  →';a.href=s.url;a.target='_blank';a.rel='noopener noreferrer';a.style.cssText='display:block;padding:15px 0;border-bottom:1px solid #e5e5e5;color:#a20f18;text-decoration:none;font-size:16px;font-weight:700';inner.appendChild(a)})}
+ card.appendChild(inner);
+ const foot=document.createElement('div');foot.style.cssText='background:#f4f4f4;padding:20px 26px;border-top:1px solid #e5e5e5';
+ const note=document.createElement('p');note.textContent='You are receiving this email because you confirmed a MAIKANO NEWS newsletter subscription. An unsubscribe link will be included in any future delivered campaign.';note.style.cssText='font-size:12px;line-height:1.6;color:#666;margin:0';
+ const brandFoot=document.createElement('p');brandFoot.textContent='MAIKANO NEWS · INDEPENDENT GLOBAL COVERAGE';brandFoot.style.cssText='font-size:10px;letter-spacing:1px;color:#888;margin:14px 0 0;font-weight:bold';
+ foot.append(note,brandFoot);card.appendChild(foot);box.appendChild(card);
 };
 document.addEventListener('click',async e=>{
  const edit=e.target.closest('[data-campaign-edit]'),del=e.target.closest('[data-campaign-delete]');
