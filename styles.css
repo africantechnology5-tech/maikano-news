@@ -49,3 +49,83 @@ nav button{flex:0 0 auto}
  .actions .outline{padding:7px;font-size:11px}
  .liveFrame{height:320px}
 }
+
+
+/* MAIKANO NEWS editorial redesign — BBC-inspired structure, original identity */
+:root{--red:#bb1919;--ink:#171717;--muted:#555d66;--line:#d7d9dc;--bg:#f5f5f5;--paper:#fff;--soft:#ededed}
+body{font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--ink)}
+.top{background:#141414;color:#f5f5f5;padding:7px 0;border-bottom:1px solid #444}
+header{background:#141414;color:#fff;border-bottom:0}
+header .wrap{max-width:1280px}
+.mast{padding:17px 0 14px;min-height:86px}
+.brand{color:#fff;font-size:35px;letter-spacing:-1.8px;font-weight:900}
+.brand span{color:#fff;background:var(--red);padding:0 4px;margin-left:2px}
+.brand small{color:#c8c8c8;font-size:9px;letter-spacing:2.3px;margin-top:6px}
+.actions .outline{background:#262626;color:#fff;border:1px solid #555;border-radius:2px}
+.actions .outline:hover{background:#3a3a3a}
+nav{border-top:1px solid #444;border-bottom:1px solid #444;gap:0}
+nav button{color:#f5f5f5;padding:13px 15px;font-size:14px;font-weight:700}
+nav button.active,nav button:hover{color:#fff;box-shadow:inset 0 -4px var(--red)}
+.breaking{background:var(--red);padding:11px 0;font-size:14px;font-weight:600}
+.breaking b{background:#fff;color:var(--red);border-radius:0;padding:5px 9px}
+main{max-width:1280px!important;padding-top:20px!important}
+.search{max-width:760px;margin:0 auto 22px}
+.search input{border:1px solid #777;border-radius:0;background:#fff;color:#111;padding:13px 15px}
+.search button,.newsletter button{background:#141414;border-radius:0}
+.leadgrid{grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr);gap:16px}
+.hero{border-radius:0;min-height:420px;background:linear-gradient(0deg,#07111fee,#07111e05 78%),radial-gradient(circle at 70% 25%,#9babb9,#40586c 40%,#1c2935 75%)}
+.heroText{padding:30px}
+.hero label,.kicker{color:var(--red)}
+.hero h1{font-size:clamp(30px,4vw,46px);max-width:680px}
+.sideStories{gap:0;background:#fff;border:1px solid var(--line)}
+.sideStory{border:0;border-bottom:1px solid var(--line);border-radius:0;padding:12px;grid-template-columns:112px 1fr}
+.sideStory:last-child{border-bottom:0}
+.thumb,.art{border-radius:0}
+.sectionTitle{border-bottom:1px solid #222;margin:30px 0 16px;padding-bottom:9px}
+.sectionTitle h2{font-size:22px;letter-spacing:-.4px;text-transform:none}
+.sectionTitle span{font-size:10px;letter-spacing:1px}
+.cards{gap:16px}
+.card{border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none}
+.card:hover{transform:none;box-shadow:0 2px 8px #00000012}
+.art,.articleImage{height:175px;border-radius:0}
+.cardBody{padding:13px 2px 16px}
+.cardBody h3{font-size:20px;line-height:1.22}
+.cardBody p{font-size:14px;line-height:1.5;color:#545b62}
+.read{color:var(--red)}
+.columns aside{border:0;border-top:3px solid #222;border-radius:0}
+.newsletter{border-radius:0}
+.liveDesk{margin:30px 0;background:#fff;border:1px solid var(--line);padding:18px}
+.liveFrame{height:440px;border-radius:0}
+footer{background:#141414;border-top:4px solid var(--red)}
+.modal .dialog{border-radius:0}
+@media(max-width:800px){
+ .leadgrid{grid-template-columns:1fr}
+ .sideStories{grid-template-columns:1fr}
+ .sideStory{grid-template-columns:105px 1fr}
+}
+@media(max-width:600px){
+ .top .wrap span:last-child{display:none}
+ .mast{padding:13px 0;min-height:74px}
+ .brand{font-size:clamp(25px,7vw,32px);letter-spacing:-1.4px}
+ .brand small{font-size:8px;letter-spacing:1.4px}
+ .actions .outline{font-size:11px;padding:8px 7px}
+ nav button{padding:12px 13px;font-size:13px}
+ .breaking{font-size:12px;padding:9px 0}
+ main{padding-top:15px!important}
+ .search{margin-bottom:17px}
+ .leadgrid{gap:12px}
+ .hero{min-height:330px}
+ .heroText{padding:18px}
+ .hero h1{font-size:30px}
+ .sideStory{grid-template-columns:94px 1fr;padding:10px}
+ .thumb{min-height:82px}
+ .sectionTitle{margin:23px 0 12px}
+ .sectionTitle h2{font-size:20px}
+ .cards{grid-template-columns:1fr;gap:12px}
+ .art,.articleImage{height:190px}
+ .cardBody{padding:10px 0 14px}
+ .cardBody h3{font-size:19px}
+ .liveDesk{margin:22px 0;padding:12px}
+ .liveFrame{height:340px}
+}
+@media(max-width:380px){.brand{font-size:23px}.hero h1{font-size:27px}}
