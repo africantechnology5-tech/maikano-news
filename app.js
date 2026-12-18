@@ -44,11 +44,11 @@ async function loadPublishedArticles(){
  if(!window.supabase||!window.MAIKANO_SUPABASE_URL||!window.MAIKANO_SUPABASE_ANON_KEY)return;
  try{
   const client=window.supabase.createClient(window.MAIKANO_SUPABASE_URL,window.MAIKANO_SUPABASE_ANON_KEY);
-  const {data,error}=await client.from('articles').select('id,slug,headline,category,country,summary,body,author,source_url,image_url,published_at').eq('status','published').order('published_at',{ascending:false}).limit(30);
+  const {data,error}=await client.from('articles').select('id,slug,headline,category,country,summary,body,author,source_url,image_url,published_at,is_breaking').eq('status','published').order('published_at',{ascending:false}).limit(30);
   if(error)throw error;
   if(!data||!data.length)return;
-  const live=data.map(a=>{const s=[a.category||'Europe',a.headline,a.summary||'', '',a.country||'', 'published',a.author||'MAIKANO NEWS Desk',a.published_at||new Date().toISOString(),a.source_url||'',a.body||'',a.image_url||''];s.articleId=a.id;s.slug=a.slug;return s});
-  stories.unshift(...live);render();const requested=new URLSearchParams(location.search).get('article');if(requested){const idx=stories.findIndex(s=>s.slug===requested);if(idx>=0)openStory(idx,false)}
+  const live=data.map(a=>{const s=[a.category||'Europe',a.headline,a.summary||'', '',a.country||'', 'published',a.author||'MAIKANO NEWS Desk',a.published_at||new Date().toISOString(),a.source_url||'',a.body||'',a.image_url||''];s.articleId=a.id;s.slug=a.slug;s.isBreaking=!!a.is_breaking;return s});
+  stories.unshift(...live);render();updateBreakingBanner();const requested=new URLSearchParams(location.search).get('article');if(requested){const idx=stories.findIndex(s=>s.slug===requested);if(idx>=0)openStory(idx,false)}
  }catch(err){console.error('Could not load published newsroom articles:',err)}
 }
 loadPublishedArticles();
@@ -61,3 +61,5 @@ menuToggle.onclick=openMenu;$('menuClose').onclick=closeMenu;backdrop.onclick=cl
 document.querySelectorAll('[data-menu-category]').forEach(b=>b.addEventListener('click',()=>{filter(b.dataset.menuCategory);closeMenu();window.scrollTo({top:0,behavior:'smooth'})}));
 $('menuSearch').onsubmit=e=>{e.preventDefault();$('query').value=$('menuQuery').value;search();closeMenu();window.scrollTo({top:0,behavior:'smooth'})};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
+
+function updateBreakingBanner(){const active=stories.find(s=>s[5]==='published'&&s.isBreaking);const bar=document.querySelector('.breaking');if(!bar)return;const label=bar.querySelector('b'),message=bar.querySelector('[data-breaking-message]');if(active){label.textContent='BREAKING';message.textContent=active[1];bar.hidden=false;bar.onclick=()=>openStory(stories.indexOf(active));bar.classList.add('breakingActive');bar.setAttribute('role','button');bar.setAttribute('tabindex','0');bar.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openStory(stories.indexOf(active))}}}else{message.textContent='Developing stories from around the world — updates will appear here.';bar.onclick=null;bar.onkeydown=null;bar.classList.remove('breakingActive');bar.removeAttribute('role');bar.removeAttribute('tabindex')}}
