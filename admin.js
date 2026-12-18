@@ -10,8 +10,9 @@ function form(imageUrl){return {headline:$('headline').value.trim(),slug:$('slug
  let scheduledAt=null;
  if(effectiveState==='scheduled'){
   const value=$('scheduledAt').value;
-  const date=value?new Date(value):null;
-  if(!date||Number.isNaN(date.getTime())||date.getTime()<=Date.now()){status('Choose a valid future publication date and time.');return}
+  // Interpret the datetime-local value explicitly as Nigeria time (WAT, UTC+1).
+  const date=value?new Date(value+'+01:00'):null;
+  if(!date||Number.isNaN(date.getTime())||date.getTime()<=Date.now()){status('Choose a valid future date and time in Nigeria (WAT).');return}
   scheduledAt=date.toISOString();
  }
  let imageUrl;try{imageUrl=await uploadArticleImage()}catch(err){status('Image upload failed: '+err.message);return}
@@ -22,7 +23,7 @@ function form(imageUrl){return {headline:$('headline').value.trim(),slug:$('slug
  $('articleId').value=data.id;$('originalStatus').value=data.status;$('originalPublishedAt').value=data.published_at||'';
  $('unpublish').hidden=data.status!=='published';$('cancelSchedule').hidden=data.status!=='scheduled';
  $('publish').textContent=data.status==='published'?'Save & publish changes':'Publish article';
- status(data.status==='published'?'Published article saved.':data.status==='scheduled'?'Article scheduled for '+new Date(data.scheduled_at).toLocaleString()+'.':'Draft saved.');
+ status(data.status==='published'?'Published article saved.':data.status==='scheduled'?'Article scheduled for '+new Date(data.scheduled_at).toLocaleString('en-NG',{timeZone:'Africa/Lagos',dateStyle:'medium',timeStyle:'short'})+'.':'Draft saved.');
  await Promise.all([list(),loadAnalytics().catch(e=>status('Analytics error: '+e.message))]);
 }$('articleForm').onsubmit=async e=>{e.preventDefault();await save('draft')};$('publish').onclick=async()=>{if($('articleForm').reportValidity())await save('published')};$('unpublish').onclick=()=>save('draft','unpublish');$('scheduleArticle').onclick=async()=>{if($('articleForm').reportValidity())await save('scheduled')};$('cancelSchedule').onclick=()=>save('draft','cancelSchedule');$('clear').onclick=()=>{$('articleForm').reset();$('articleId').value='';$('slug').value='';$('originalStatus').value='';$('originalPublishedAt').value='';$('scheduledAt').value='';$('unpublish').hidden=true;$('cancelSchedule').hidden=true;$('publish').textContent='Publish article';$('imagePreview').innerHTML='';$('uploadStatus').textContent=''};$('imageFile').onchange=()=>{const file=$('imageFile').files&&$('imageFile').files[0];$('imagePreview').innerHTML='';if(!file)return;const url=URL.createObjectURL(file);const img=document.createElement('img');img.src=url;img.alt='Selected article image preview';img.style.cssText='max-width:220px;max-height:140px;object-fit:cover;border-radius:4px';img.onload=()=>URL.revokeObjectURL(url);$('imagePreview').appendChild(img);$('uploadStatus').textContent='Image selected. It will upload when you save or publish.'};function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}let articleCache=[];
 function renderArticleList(){
