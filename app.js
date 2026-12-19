@@ -81,7 +81,7 @@ function openStory(i,updateUrl=true){
  const live=s[5]==='published',body=String(s[9]||'');
  const minutes=Math.max(1,Math.ceil(body.trim().split(/\s+/).filter(Boolean).length/220));
  const publishedDate=s[7]?new Date(s[7]).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'}):'';
- const image=s[10]?'<figure class="articleMedia"><img class="articleHeroImage" src="'+escapeAttr(s[10])+'" alt="'+escapeAttr(s[1]||'Article image')+'" loading="eager"><figcaption>Image supplied with this article</figcaption></figure>':'';
+ const image=s[10]?'<figure class="articleMedia"><img class="articleHeroImage" src="'+escapeAttr(s[10])+'" alt="'+escapeAttr(s[1]||'Article image')+'" loading="eager" fetchpriority="high" decoding="async"><figcaption>Image supplied with this article</figcaption></figure>':'';
  const source=live&&s[8]?'<p class="articleSource"><a href="'+escapeAttr(s[8])+'" target="_blank" rel="noopener noreferrer">View original source ↗</a></p>':'';
  const relatedItems=[],seenTitles=new Set([String(s[1]||'').trim().toLowerCase()]);
  if(live){stories.map((x,n)=>({x,n})).filter(o=>o.n!==i&&o.x[5]==='published').sort((a,b)=>((b.x[4]&&b.x[4]===s[4]?2:0)+(b.x[0]===s[0]?1:0))-((a.x[4]&&a.x[4]===s[4]?2:0)+(a.x[0]===s[0]?1:0))).forEach(o=>{const title=String(o.x[1]||'').trim().toLowerCase();if(title&&!seenTitles.has(title)&&relatedItems.length<3){seenTitles.add(title);relatedItems.push(o)}})}
