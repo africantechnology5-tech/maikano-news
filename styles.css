@@ -271,3 +271,10 @@ footer{background:#141414;border-top:4px solid var(--red)}
  .articleSummary{font-size:17px}
  .articleBody{font-size:16px;line-height:1.8}
 }
+
+/* Optional self-reported reader country */
+.readerCountry{max-width:420px;padding:14px 0 18px;border-bottom:1px solid var(--line);margin-bottom:16px;display:grid;gap:7px}
+.readerCountry label{font-size:13px;font-weight:800;color:var(--ink)}
+.readerCountry select{width:100%;max-width:320px;padding:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:3px}
+.readerCountry small{max-width:540px;color:var(--muted);font-size:11px;line-height:1.5}
+.footMain{padding-top:0}
