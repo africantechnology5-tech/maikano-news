@@ -71,7 +71,8 @@ async function recordArticleView(story){
   const key='mn-reader-id';
   let visitorId=localStorage.getItem(key);
   if(!visitorId){visitorId=crypto.randomUUID();localStorage.setItem(key,visitorId)}
-  const {error}=await newsroomClient.from('article_views').insert({article_id:story.articleId,visitor_id:visitorId});
+  const countryCode=localStorage.getItem('mn-reader-country')||null;
+  const {error}=await newsroomClient.from('article_views').insert({article_id:story.articleId,visitor_id:visitorId,country_code:countryCode});
   if(error&&error.code!=='23505')console.warn('Reader analytics could not record this view:',error.message);
  }catch(error){console.warn('Reader analytics unavailable:',error)}
 }
