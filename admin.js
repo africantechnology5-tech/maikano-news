@@ -7,7 +7,7 @@ function form(imageUrl){return {headline:$('headline').value.trim(),slug:$('slug
  if(mode==='cancelSchedule'&&!confirm('Cancel this scheduled publication and return the article to drafts?'))return;
  if(mode==='unpublish'&&!confirm('Unpublish this article? It will disappear from the public website but remain as a draft.'))return;
  if((effectiveState==='published'||effectiveState==='scheduled')&&$('reviewStatus').value!=='approved'){status('This article must be approved before it can be published or scheduled.');return}
- if(mode==='submitReview'&&(!id||effectiveState!=='draft')){status('Save this article as a draft before submitting it for review.');return}
+ if(mode==='submitReview'&&effectiveState!=='draft'){status('Only draft articles can be submitted for review.');return}
  if(effectiveState==='published'&&previousStatus!=='published'&&!confirm('Publish this article publicly on MAIKANO NEWS now?'))return;
  let scheduledAt=null;
  if(effectiveState==='scheduled'){
@@ -259,7 +259,7 @@ async function loadArticleHistory(articleId){
  panel.scrollIntoView({behavior:'smooth',block:'start'});
  const {data,error}=await sb.from('article_revisions').select('id,editor_id,action,old_data,new_data,changed_at').eq('article_id',articleId).order('changed_at',{ascending:false}).limit(100);
  if(error){content.innerHTML='<p class="meta">Could not load history: '+esc(error.message)+'</p>';return}
- const fields=['headline','category','country','summary','body','author','source_url','image_url','status','is_breaking','scheduled_at'];
+ const fields=['headline','category','country','summary','body','author','source_url','image_url','status','is_breaking','scheduled_at','review_status','review_note'];
  const label=k=>({source_url:'Source URL',image_url:'Image URL',is_breaking:'Breaking news',scheduled_at:'Scheduled time'}[k]||k.replace(/_/g,' ').replace(/\\b\\w/g,c=>c.toUpperCase()));
  const value=v=>v===null||v===undefined?'—':typeof v==='object'?JSON.stringify(v):String(v);
  content.innerHTML=data.length?data.map(r=>{
