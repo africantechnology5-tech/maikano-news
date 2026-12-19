@@ -19,6 +19,7 @@ const base='https://africantechnology5-tech.github.io/maikano-news/';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeSlug=value=>String(value||'').trim().toLowerCase().replace(/[^a-z0-9-]+/g,'-').replace(/^-+|-+$/g,'');
 const safeHttp=value=>{try{const u=new URL(value);return ['http:','https:'].includes(u.protocol)?u.href:''}catch{return ''}};
+const safeHttps=value=>{const url=safeHttp(value);return url.startsWith('https://')?url:''};
 const valid=articles.filter(a=>safeSlug(a.slug)&&a.headline);
 await fs.rm(path.join(root,'articles'),{recursive:true,force:true});
 const sitemapUrls=[base,base+'about.html',base+'editorial-standards.html',base+'contact.html',base+'privacy.html',...valid.map(a=>base+'articles/'+encodeURIComponent(safeSlug(a.slug))+'/')];
@@ -30,8 +31,8 @@ for(const a of valid){
   const slug=safeSlug(a.slug),canonical=base+'articles/'+encodeURIComponent(slug)+'/';
   const title=esc(a.headline)+' | MAIKANO NEWS';
   const description=esc(String(a.summary||'').replace(/\s+/g,' ').slice(0,160));
-  const imageUrl=safeHttp(a.image_url),sourceUrl=safeHttp(a.source_url);
-  const image=imageUrl?'<meta property="og:image" content="'+esc(imageUrl)+'"><meta name="twitter:image" content="'+esc(imageUrl)+'">':'';
+  const imageUrl=safeHttps(a.image_url),sourceUrl=safeHttp(a.source_url);
+  const image=imageUrl?'<meta property="og:image" content="'+esc(imageUrl)+'"><meta property="og:image:alt" content="'+esc(a.headline)+'"><meta name="twitter:image" content="'+esc(imageUrl)+'"><meta name="twitter:image:alt" content="'+esc(a.headline)+'">':'';
   const paragraphs=String(a.body||'').split(/\r?\n\s*\r?\n/).filter(Boolean).map(p=>'<p>'+esc(p).replace(/\r?\n/g,'<br>')+'</p>').join('\n');
   const date=a.published_at?new Date(a.published_at):null;
   const dateText=date&&!Number.isNaN(date.getTime())?date.toISOString():'';
