@@ -473,3 +473,18 @@ button,a,input,select{transition:color .18s,background-color .18s,border-color .
  .menuItem{min-height:53px;padding:10px 12px;font-size:15px}
  .menuLinks{padding-left:11px;padding-right:11px}
 }
+
+
+.articleKicker{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.articleHomeLink{
+ display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;
+ padding:9px 13px;border:1px solid #d9e0e7;border-radius:7px;
+ background:#eef3f7;color:#1b2b3b;text-decoration:none;
+ font-size:13px;font-weight:800;letter-spacing:.1px;
+}
+.articleHomeLink:hover{background:#e1eaf1;border-color:#b9c8d6;color:#b51c30}
+@media(max-width:600px){
+ .articleKicker{justify-content:flex-start;flex-wrap:wrap;gap:9px}
+ .articleHomeLink{min-height:42px;padding:9px 13px}
+ .articleKicker .kicker{font-size:10px}
+}
