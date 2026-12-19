@@ -58,6 +58,10 @@ async function loadAnalytics(){
  const viewStats={};(viewRows||[]).forEach(v=>{const x=viewStats[v.article_id]||(viewStats[v.article_id]={total:0,last7:0,last30:0});x.total++;const d=new Date(v.viewed_on+'T00:00:00Z');if(d>=sevenAgo)x.last7++;if(d>=thirtyAgo)x.last30++});
  const ranked=(viewArticles||[]).map(a=>({id:a.id,headline:a.headline,...(viewStats[a.id]||{total:0,last7:0,last30:0})})).sort((a,b)=>b.total-a.total||a.headline.localeCompare(b.headline));
  $('articleViewsTable').innerHTML=ranked.length?'<div class="tableScroll"><table class="viewsTable"><thead><tr><th>Article</th><th>All-time</th><th>7 days</th><th>30 days</th></tr></thead><tbody>'+ranked.map(a=>'<tr><td>'+esc(a.headline)+'</td><td><b>'+a.total+'</b></td><td>'+a.last7+'</td><td>'+a.last30+'</td></tr>').join('')+'</tbody></table></div>':'<p class="meta">No published articles to report yet.</p>';
+ const {data:countryRows,error:countryError}=await sb.rpc('editor_country_view_analytics');
+ if(countryError)throw countryError;
+ $('countryViewsTable').innerHTML=countryRows?.length?'<div class="tableScroll"><table class="viewsTable"><thead><tr><th>Country code</th><th>All-time</th><th>7 days</th><th>30 days</th></tr></thead><tbody>'+countryRows.map(r=>'<tr><td><b>'+esc(r.country_code)+'</b></td><td>'+r.all_time+'</td><td>'+r.last_7_days+'</td><td>'+r.last_30_days+'</td></tr>').join('')+'</tbody></table></div>':'<p class="meta">No readers have voluntarily selected a country yet.</p>';
+
 
  const ids=[['statPublished','published'],['statDrafts','draft'],['statScheduled','scheduled']];
  const counts=await Promise.all(ids.map(async([id,state])=>{
