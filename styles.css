@@ -323,3 +323,17 @@ footer{background:#141414;border-top:4px solid var(--red)}
   .hero h1{font-size:27px}
   .sideThumbImage{width:76px;min-height:78px}
 }
+
+
+/* Keep the mobile masthead inside the viewport */
+@media(max-width:600px){
+  .mast{display:flex;flex-wrap:wrap;align-items:center;row-gap:13px;padding:16px 0}
+  .mast>.brand{flex:1 1 100%;min-width:0;font-size:clamp(25px,7.5vw,31px);letter-spacing:-1.5px}
+  .mast>.actions{display:flex;flex:1 1 100%;width:100%;min-width:0;gap:8px}
+  .mast>.actions>.outline{flex:1 1 0;min-width:0;white-space:nowrap;text-align:center;padding:10px 7px}
+  .mast>.actions #menuToggle{flex:1.15 1 0}
+}
+@media(max-width:360px){
+  .mast>.actions{gap:5px}
+  .mast>.actions>.outline{font-size:11px;padding:9px 5px}
+}
