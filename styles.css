@@ -222,3 +222,17 @@ footer{background:#141414;border-top:4px solid var(--red)}
  .topicRail>span{font-size:10px!important}
  .topicRail button{flex:0 0 auto!important;font-size:12px!important;padding:8px 12px!important}
 }
+
+
+/* Featured lead story: clearer editorial hierarchy and accessible action */
+.hero{isolation:isolate;background-color:#172635;background-size:cover;background-position:center;outline-offset:3px}
+.hero:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#07111fb8 0%,transparent 85%);pointer-events:none}
+.heroText{z-index:1;left:0;right:0;padding:clamp(20px,3vw,34px)}
+.hero label{display:inline-block;background:#b71925;color:#fff;padding:7px 10px;letter-spacing:1.2px}
+.hero h1{max-width:760px;text-wrap:balance;text-shadow:0 2px 18px #0008}
+.hero p{max-width:650px;font-size:clamp(14px,1.5vw,17px);line-height:1.55;text-shadow:0 1px 10px #0009}
+.heroRead{display:inline-flex;align-items:center;gap:18px;margin-top:8px;padding:11px 15px;background:#fff;color:#171717;font-size:11px;font-weight:900;letter-spacing:1px}
+.heroRead b{font-size:19px;color:#b71925}
+.hero:focus-visible{outline:3px solid var(--red)}
+.hero.hasImage:after{background:linear-gradient(90deg,#07111fd9 0%,#07111f88 48%,transparent 100%)}
+@media(max-width:760px){.hero{min-height:390px}.heroText{padding:20px}.hero h1{font-size:clamp(29px,8vw,38px)}.heroRead{margin-top:7px}}
