@@ -22,7 +22,7 @@ const safeHttp=value=>{try{const u=new URL(value);return ['http:','https:'].incl
 const safeHttps=value=>{const url=safeHttp(value);return url.startsWith('https://')?url:''};
 const valid=articles.filter(a=>safeSlug(a.slug)&&a.headline);
 await fs.rm(path.join(root,'articles'),{recursive:true,force:true});
-const sitemapUrls=[base,base+'about.html',base+'editorial-standards.html',base+'contact.html',base+'privacy.html',...valid.map(a=>base+'articles/'+encodeURIComponent(safeSlug(a.slug))+'/')];
+const sitemapEntries=[...[base,base+'about.html',base+'editorial-standards.html',base+'contact.html',base+'privacy.html'].map(loc=>({loc})),...valid.map(a=>{const date=a.published_at?new Date(a.published_at):null;return {loc:base+'articles/'+encodeURIComponent(safeSlug(a.slug))+'/',lastmod:date&&!Number.isNaN(date.getTime())?date.toISOString().slice(0,10):''};})];
 
 for(const a of valid){
   const related=valid.filter(b=>b!==a).map(b=>({b,score:(b.country&&a.country&&b.country.toLowerCase()===a.country.toLowerCase()?2:0)+(b.category&&a.category&&b.category.toLowerCase()===a.category.toLowerCase()?1:0)})).sort((x,y)=>y.score-x.score).slice(0,3);
@@ -44,7 +44,7 @@ for(const a of valid){
   await fs.mkdir(dir,{recursive:true});
   await fs.writeFile(path.join(dir,'index.html'),html);
 }
-const xml='<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+sitemapUrls.map(u=>'  <url><loc>'+esc(u)+'</loc></url>').join('\n')+'\n</urlset>\n';
+const xml='<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+sitemapEntries.map(entry=>'  <url><loc>'+esc(entry.loc)+'</loc>'+(entry.lastmod?'<lastmod>'+esc(entry.lastmod)+'</lastmod>':'')+'</url>').join('\n')+'\n</urlset>\n';
 await fs.writeFile(path.join(root,'sitemap.xml'),xml);
 
 const feedItems=valid.map(a=>{
