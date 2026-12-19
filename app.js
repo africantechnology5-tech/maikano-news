@@ -111,6 +111,16 @@ function escapeHtml(v){return String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;',
 function escapeAttr(v){return escapeHtml(v).replace(/\s/g,'%20')}
 let newsroomClient=null;
 let newsroomLoaded=false;
+const readerCountrySelect=$('readerCountrySelect');
+if(readerCountrySelect){
+ const savedCountry=localStorage.getItem('mn-reader-country')||'';
+ readerCountrySelect.value=savedCountry;
+ readerCountrySelect.addEventListener('change',()=>{
+  const value=readerCountrySelect.value;
+  if(/^[A-Z]{2}$/.test(value))localStorage.setItem('mn-reader-country',value);
+  else localStorage.removeItem('mn-reader-country');
+ });
+}
 async function loadPublishedArticles(){
  if(!window.supabase||!window.MAIKANO_SUPABASE_URL||!window.MAIKANO_SUPABASE_ANON_KEY)return;
  try{
