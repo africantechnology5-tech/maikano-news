@@ -278,3 +278,48 @@ footer{background:#141414;border-top:4px solid var(--red)}
 .readerCountry select{width:100%;max-width:320px;padding:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:3px}
 .readerCountry small{max-width:540px;color:var(--muted);font-size:11px;line-height:1.5}
 .footMain{padding-top:0}
+
+
+/* Android and small-screen usability polish */
+@media(max-width:600px){
+  html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+  body{overflow-x:hidden}
+  .wrap{width:min(100% - 28px,1180px)}
+  .top .wrap{gap:8px;font-size:9px;letter-spacing:.35px}
+  .mast{gap:10px;align-items:center}
+  .brand{font-size:clamp(23px,7vw,30px);line-height:1}
+  .brand small{font-size:8px;letter-spacing:1.5px}
+  .actions{gap:6px}
+  .actions .outline{min-height:42px;padding:9px 10px;font-size:12px}
+  .search{display:flex;gap:7px}
+  .search input{min-width:0;width:100%;font-size:16px}
+  .search button,.newsletter button{min-height:44px}
+  .breaking .wrap{align-items:flex-start;gap:8px;line-height:1.4}
+  .hero{min-height:350px}
+  .heroText{padding:18px}
+  .hero h1{font-size:clamp(27px,8vw,36px);line-height:1.12}
+  .sideStory{gap:10px;min-height:104px}
+  .sideThumbImage{width:86px;min-height:86px}
+  .cards{gap:13px}
+  .cardBody{padding:13px}
+  .cardBody h3{font-size:18px;line-height:1.25}
+  .card .articleImage,.card .art{height:clamp(135px,42vw,190px)}
+  .sectionTitle{gap:8px;align-items:baseline}
+  .sectionTitle h2{font-size:22px}
+  .sectionTitle span{font-size:9px}
+  .newsletter input[type=email]{font-size:16px;min-height:44px}
+  .newsletterConsent{font-size:12px;line-height:1.45}
+  .readerCountry select{font-size:16px;min-height:44px}
+  .footlinks{display:flex;flex-wrap:wrap;gap:12px 16px}
+  button,a,select{-webkit-tap-highlight-color:transparent}
+  button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+}
+@media(max-width:360px){
+  .wrap{width:calc(100% - 22px)}
+  .actions .outline{padding:8px;font-size:11px}
+  .brand small{letter-spacing:1px}
+  .hero{min-height:330px}
+  .heroText{padding:15px}
+  .hero h1{font-size:27px}
+  .sideThumbImage{width:76px;min-height:78px}
+}
