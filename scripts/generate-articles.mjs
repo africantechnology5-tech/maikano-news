@@ -25,7 +25,7 @@ await fs.rm(path.join(root,'articles'),{recursive:true,force:true});
 const sitemapEntries=[...[base,base+'about.html',base+'editorial-standards.html',base+'contact.html',base+'privacy.html'].map(loc=>({loc})),...valid.map(a=>{const date=a.published_at?new Date(a.published_at):null;return {loc:base+'articles/'+encodeURIComponent(safeSlug(a.slug))+'/',lastmod:date&&!Number.isNaN(date.getTime())?date.toISOString().slice(0,10):''};})];
 
 for(const a of valid){
-  const related=valid.filter(b=>b!==a).map(b=>({b,score:(b.country&&a.country&&b.country.toLowerCase()===a.country.toLowerCase()?2:0)+(b.category&&a.category&&b.category.toLowerCase()===a.category.toLowerCase()?1:0)})).sort((x,y)=>y.score-x.score).slice(0,3);
+  const related=valid.filter(b=>b!==a).map(b=>({b,score:(b.country&&a.country&&b.country.toLowerCase()===a.country.toLowerCase()?2:0)+(b.category&&a.category&&b.category.toLowerCase()===a.category.toLowerCase()?1:0)})).filter(x=>x.score>0).sort((x,y)=>y.score-x.score).slice(0,3);
   const relatedHtml=related.length?'<section class="relatedStories"><h2>Related stories</h2>'+related.map(({b})=>'<a href="../'+encodeURIComponent(safeSlug(b.slug))+'/"><span>'+esc(b.category||'News')+'</span><strong>'+esc(b.headline)+'</strong></a>').join('')+'</section>':'';
 
   const slug=safeSlug(a.slug),canonical=base+'articles/'+encodeURIComponent(slug)+'/';
