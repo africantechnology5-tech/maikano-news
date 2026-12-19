@@ -45,4 +45,15 @@ for(const a of valid){
 }
 const xml='<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+sitemapUrls.map(u=>'  <url><loc>'+esc(u)+'</loc></url>').join('\n')+'\n</urlset>\n';
 await fs.writeFile(path.join(root,'sitemap.xml'),xml);
-console.log('Generated '+valid.length+' SEO article pages and sitemap entries.');
+
+const feedItems=valid.map(a=>{
+  const slug=safeSlug(a.slug),link=base+'articles/'+encodeURIComponent(slug)+'/';
+  const date=a.published_at?new Date(a.published_at):null;
+  const pubDate=date&&!Number.isNaN(date.getTime())?'<pubDate>'+esc(date.toUTCString())+'</pubDate>':'';
+  const category=a.category?'<category>'+esc(a.category)+'</category>':'';
+  const author=a.author?'<author>'+esc(a.author)+'</author>':'';
+  return '<item><title>'+esc(a.headline)+'</title><link>'+esc(link)+'</link><guid isPermaLink="true">'+esc(link)+'</guid><description>'+esc(a.summary||'')+'</description>'+pubDate+category+author+'</item>';
+}).join('\n');
+const rss='<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>MAIKANO NEWS</title><link>'+esc(base)+'</link><description>Published news and analysis from MAIKANO NEWS.</description><language>en</language><lastBuildDate>'+esc(new Date().toUTCString())+'</lastBuildDate>'+feedItems+'</channel></rss>\n';
+await fs.writeFile(path.join(root,'feed.xml'),rss);
+console.log('Generated '+valid.length+' SEO article pages, sitemap entries and RSS feed.');
