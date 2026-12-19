@@ -64,6 +64,13 @@ async function loadAnalytics(){
   const {count,error}=await sb.from('articles').select('id',{count:'exact',head:true}).eq('status',state);
   if(error)throw error;$(id).textContent=count??0;
  }));
+ const trendStart=new Date();trendStart.setDate(trendStart.getDate()-6);trendStart.setHours(0,0,0,0);
+ const trendDays=Array.from({length:7},(_,i)=>{const d=new Date(trendStart);d.setDate(d.getDate()+i);return {key:d.toISOString().slice(0,10),label:d.toLocaleDateString('en-NG',{timeZone:'Africa/Lagos',weekday:'short',day:'numeric'})}});
+ const {data:trendRows,error:trendError}=await sb.from('article_views').select('viewed_on').gte('viewed_on',trendStart.toISOString().slice(0,10)).order('viewed_on',{ascending:true}).limit(10000);
+ if(trendError)throw trendError;
+ const trendCounts={};(trendRows||[]).forEach(v=>{trendCounts[v.viewed_on]=(trendCounts[v.viewed_on]||0)+1});
+ const trendMax=Math.max(1,...trendDays.map(d=>trendCounts[d.key]||0));
+ $('viewsTrendChart').innerHTML=trendDays.map(d=>'<div class="barRow"><span>'+d.label+'</span><div class="barTrack"><div class="barFill" style="width:'+((trendCounts[d.key]||0)/trendMax*100)+'%"></div></div><b>'+(trendCounts[d.key]||0)+'</b></div>').join('');
  const {count:breaking,error:breakingError}=await sb.from('articles').select('id',{count:'exact',head:true}).eq('status','published').eq('is_breaking',true);
  if(breakingError)throw breakingError;$('statBreaking').textContent=breaking??0;
  const since=new Date();since.setDate(since.getDate()-6);since.setHours(0,0,0,0);
