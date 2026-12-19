@@ -420,3 +420,56 @@ button,a,input,select{transition:color .18s,background-color .18s,border-color .
  .card{border-radius:8px}
  .liveDesk{border-radius:8px}
 }
+
+
+/* Modern mobile category drawer */
+@media(max-width:700px){
+ .mobileMenu{
+   width:min(92vw,430px);background:#f6f8fb;color:#172332;
+   box-shadow:-18px 0 48px #07132138;
+ }
+ .menuHead{
+   height:76px;padding:0 18px;
+   grid-template-columns:44px 1fr 42px;
+   background:#111d2b;border:0;
+ }
+ .menuHead button{color:#fff;font-size:34px}
+ .menuBrand{color:#fff;font-size:21px;letter-spacing:-.8px}
+ .menuBrand span{background:#c51f32;border-radius:3px;padding:3px 5px}
+ .menuMark{background:#2c3d50;color:#fff;border:1px solid #52677d}
+ .menuSearch{padding:16px 16px 14px;background:#111d2b;border:0}
+ .menuSearch input{border:1px solid #506174;border-right:0;border-radius:7px 0 0 7px;padding:13px 12px;background:#fff}
+ .menuSearch button{width:52px;border:0;border-radius:0 7px 7px 0;background:#c51f32}
+ .menuLinks{padding:12px 14px 22px;display:grid;gap:7px}
+ .menuItem{
+   min-height:57px;padding:12px 14px;
+   border:1px solid #e1e6ec;border-radius:8px;
+   background:#fff;color:#182433;
+   font-size:16px;font-weight:750;letter-spacing:.05px;
+   box-shadow:0 2px 8px #13243808;
+   transition:background .16s,border-color .16s,transform .16s;
+ }
+ .menuItem span{
+   display:grid;place-items:center;width:30px;height:30px;
+   border-radius:50%;background:#edf1f5;color:#435366;
+   font-size:20px;line-height:1;
+ }
+ .menuItem.current{
+   border:1px solid #c51f32;border-left:4px solid #c51f32;
+   padding-left:11px;background:#fff4f5;color:#a9182b;
+ }
+ .menuItem.current span{background:#f8dfe3;color:#a9182b}
+ .menuItem:active,.menuItem:hover{background:#f0f4f8;border-color:#c7d1dc;transform:translateX(2px)}
+ .menuFooter{
+   margin:0 14px 22px;padding:18px;
+   border:1px solid #e1e6ec;border-radius:9px;
+   background:#eaf0f5;gap:14px 18px;
+ }
+ .menuFooter a{color:#26384b;font-size:12px;text-decoration:none}
+ .menuFooter a:hover{color:#c51f32}
+}
+@media(max-width:360px){
+ .mobileMenu{width:94vw}
+ .menuItem{min-height:53px;padding:10px 12px;font-size:15px}
+ .menuLinks{padding-left:11px;padding-right:11px}
+}
