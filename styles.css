@@ -206,3 +206,19 @@ footer{background:#141414;border-top:4px solid var(--red)}
 .sectionTitle h2{letter-spacing:.5px}
 @media(max-width:760px){.homeWelcome{display:block;padding:20px}.welcomeFacts{margin-top:18px;gap:15px}.welcomeFacts span{padding-left:9px}.welcomeFacts b{font-size:9px}.welcomeFacts small{font-size:10px}.sideThumbImage{width:90px;min-height:92px}}
 @media(max-width:420px){.homeWelcome{padding:17px}.welcomeFacts{justify-content:space-between;gap:8px}.welcomeFacts span{padding-left:7px}.welcomeFacts b{font-size:8px}.topicRail{margin-right:-13px;padding-right:13px}}
+
+
+/* Mobile homepage layout correction */
+@media(max-width:760px){
+ .homeWelcome{display:block!important;background:linear-gradient(115deg,#171d25,#293746)!important;color:#fff!important;padding:20px!important;margin:0 0 14px!important;border-left:5px solid var(--red)}
+ .homeWelcome>div:first-child{display:block!important}
+ .homeWelcome h2{color:#fff!important;margin:9px 0 10px!important}
+ .homeWelcome p{color:#e0e5e9!important;font-size:14px!important;line-height:1.55}
+ .welcomeFacts{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important;width:100%!important;margin-top:18px!important}
+ .welcomeFacts span{display:flex!important;flex-direction:column!important;gap:3px!important;min-width:0!important;padding-left:8px!important;border-left:1px solid #ffffff55!important}
+ .welcomeFacts b{display:block!important;font-size:9px!important;letter-spacing:.4px!important;white-space:normal!important}
+ .welcomeFacts small{display:block!important;font-size:10px!important;color:#d5dce3!important}
+ .topicRail{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;gap:7px!important;padding:0 0 14px!important}
+ .topicRail>span{font-size:10px!important}
+ .topicRail button{flex:0 0 auto!important;font-size:12px!important;padding:8px 12px!important}
+}
