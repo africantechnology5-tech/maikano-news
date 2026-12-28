@@ -7,7 +7,7 @@ const $=id=>document.getElementById(id);const SITE_URL="https://breaking-news-af
 async function loadArticleComments(articleId){
  const box=document.querySelector('[data-comments-article="'+CSS.escape(articleId)+'"]');if(!box||!window.supabase)return;
  try{
-  newsroomClient=newsroomClient||window.supabase.createClient(window.BREAKING_SUPABASE_URL,window.BREAKING_SUPABASE_ANON_KEY);
+  newsroomClient=newsroomClient||window.supabase.createClient(window.MAIKANO_SUPABASE_URL,window.MAIKANO_SUPABASE_ANON_KEY);
   const {data,error}=await newsroomClient.from('article_comments').select('author_name,body,created_at').eq('article_id',articleId).eq('status','approved').order('created_at',{ascending:false}).limit(50);
   if(error)throw error;
   const list=box.querySelector('.commentsList');
@@ -23,16 +23,16 @@ document.addEventListener('submit',async e=>{
  if(name.length<2||name.length>40||body.length<3||body.length>1000){status.textContent='Please check the name and comment length.';return}
  status.textContent='Submitting…';
  try{
-  newsroomClient=newsroomClient||window.supabase.createClient(window.BREAKING_SUPABASE_URL,window.BREAKING_SUPABASE_ANON_KEY);
+  newsroomClient=newsroomClient||window.supabase.createClient(window.MAIKANO_SUPABASE_URL,window.MAIKANO_SUPABASE_ANON_KEY);
   const {error}=await newsroomClient.from('article_comments').insert({article_id:box.dataset.commentsArticle,author_name:name,body,status:'pending'});
   if(error)throw error;
   form.reset();status.textContent='Thank you. Your comment has been sent for editorial review.';
  }catch(error){status.textContent='Comment could not be submitted. Please try again later.';console.warn('Comment submission failed:',error)}
 });
 async function recordArticleView(story){
- if(!story?.articleId||!window.supabase||!window.BREAKING_SUPABASE_URL||!window.BREAKING_SUPABASE_ANON_KEY)return;
+ if(!story?.articleId||!window.supabase||!window.MAIKANO_SUPABASE_URL||!window.MAIKANO_SUPABASE_ANON_KEY)return;
  try{
-  newsroomClient=newsroomClient||window.supabase.createClient(window.BREAKING_SUPABASE_URL,window.BREAKING_SUPABASE_ANON_KEY);
+  newsroomClient=newsroomClient||window.supabase.createClient(window.MAIKANO_SUPABASE_URL,window.MAIKANO_SUPABASE_ANON_KEY);
   const key='mn-reader-id';
   let visitorId=localStorage.getItem(key);
   if(!visitorId){visitorId=crypto.randomUUID();localStorage.setItem(key,visitorId)}
@@ -63,10 +63,10 @@ function openStory(i,updateUrl=true){
  const email=form.elements.email.value.trim().toLowerCase();
  if(!form.elements.consent.checked){msg.textContent='Please agree before subscribing.';return}
  if(email.length<6||email.length>254||!/^\\S+@\\S+\\.\\S+$/.test(email)){msg.textContent='Please enter a valid email address.';return}
- if(!window.BREAKING_SUPABASE_URL||!window.BREAKING_SUPABASE_ANON_KEY){msg.textContent='Newsletter signup is temporarily unavailable.';return}
+ if(!window.MAIKANO_SUPABASE_URL||!window.MAIKANO_SUPABASE_ANON_KEY){msg.textContent='Newsletter signup is temporarily unavailable.';return}
  msg.textContent='Submitting…';
  try{
-  const response=await fetch(window.BREAKING_SUPABASE_URL+'/functions/v1/newsletter',{method:'POST',headers:{'Content-Type':'application/json','apikey':window.BREAKING_SUPABASE_ANON_KEY,'Authorization':'Bearer '+window.BREAKING_SUPABASE_ANON_KEY},body:JSON.stringify({action:'subscribe',email,consent:true})});
+  const response=await fetch(window.MAIKANO_SUPABASE_URL+'/functions/v1/newsletter',{method:'POST',headers:{'Content-Type':'application/json','apikey':window.MAIKANO_SUPABASE_ANON_KEY,'Authorization':'Bearer '+window.MAIKANO_SUPABASE_ANON_KEY},body:JSON.stringify({action:'subscribe',email,consent:true})});
   const result=await response.json();if(!response.ok)throw new Error(result.error||'Signup failed');
   form.reset();msg.textContent=result.message||'Check your inbox for a confirmation link.';
  }catch(error){msg.textContent=error.message==='Email confirmation is not configured yet.'?'Email confirmation is not set up yet. Please check back later.':'We could not complete your signup. Please try again later.';console.warn('Newsletter signup failed:',error)}
@@ -93,16 +93,22 @@ if(readerCountrySelect){
  });
 }
 async function loadPublishedArticles(){
- if(!window.supabase||!window.BREAKING_SUPABASE_URL||!window.BREAKING_SUPABASE_ANON_KEY)return;
+ if(!window.supabase||!window.MAIKANO_SUPABASE_URL||!window.MAIKANO_SUPABASE_ANON_KEY)return;
  try{
-  newsroomClient=newsroomClient||window.supabase.createClient(window.BREAKING_SUPABASE_URL,window.BREAKING_SUPABASE_ANON_KEY);
-  const {data,error}=await newsroomClient.from('articles').select('id,slug,headline,category,country,summary,body,author,source_url,image_url,published_at,is_breaking').eq('status','published').order('published_at',{ascending:false}).limit(30);
+  newsroomClient=newsroomClient||window.supabase.createClient(window.MAIKANO_SUPABASE_URL,window.MAIKANO_SUPABASE_ANON_KEY);
+  const {data,error}=await newsroomClient.from('articles').select('id,title,slug,summary,content,cover_image,featured,views_count,published_at,created_at,source_url,language,category:categories(name),author:authors(name),publisher:publishers(name),article_media(media_url,media_type,position)').eq('status','published').lte('published_at',new Date().toISOString()).order('published_at',{ascending:false}).limit(30);
   if(error)throw error;
-  const existing=new Set(stories.filter(s=>s.articleId).map(s=>s.articleId));
-  const live=(data||[]).filter(a=>!existing.has(a.id)).map(a=>{const s=[a.category||'Europe',a.headline,a.summary||'', '',a.country||'', 'published',a.author||'BREAKING NEWS Desk',a.published_at||new Date().toISOString(),a.source_url||'',a.body||'',a.image_url||''];s.articleId=a.id;s.slug=a.slug;s.isBreaking=!!a.is_breaking;return s});
-  if(live.length)stories.unshift(...live);
-  // Refresh breaking flags even when the article itself was already loaded.
-  (data||[]).forEach(a=>{const item=stories.find(s=>s.articleId===a.id);if(item)item.isBreaking=!!a.is_breaking});
+  const existing=new Map(stories.filter(s=>s.articleId).map(s=>[s.articleId,s]));
+  const live=(data||[]).map(a=>{
+   const media=(a.article_media||[]).filter(m=>m.media_type==='image').sort((x,y)=>(x.position||0)-(y.position||0))[0];
+   const s=existing.get(a.id)||[];
+   s[0]=a.category?.name||'World';s[1]=a.title||'Untitled';s[2]=a.summary||'';s[3]='';s[4]='';s[5]='published';s[6]=a.author?.name||a.publisher?.name||'BREAKING NEWS Desk';s[7]=a.published_at||a.created_at||new Date().toISOString();s[8]=a.source_url||'';s[9]=a.content||'';s[10]=a.cover_image||media?.media_url||'';
+   s.articleId=a.id;s.slug=a.slug;s.isBreaking=!!a.featured;s.viewsCount=Number(a.views_count||0);return s;
+  });
+  const liveIds=new Set(live.map(s=>s.articleId));
+  for(let i=stories.length-1;i>=0;i--)if(stories[i].articleId&&!liveIds.has(stories[i].articleId))stories.splice(i,1);
+  const staticStories=stories.filter(s=>!s.articleId);
+  stories.splice(0,stories.length,...live,...staticStories);
   render();updateBreakingBanner();newsroomLoaded=true;
   const activeCountry=new URLSearchParams(location.search).get('country');if(activeCountry&&(['All Europe','All UK',...europeanCountries.slice(1)].includes(activeCountry)))filterCountry(activeCountry,false);
   const requested=new URLSearchParams(location.search).get('article');if(requested){const idx=stories.findIndex(s=>s.slug===requested);if(idx>=0&&!$('modal').classList.contains('open'))openStory(idx,false)}
