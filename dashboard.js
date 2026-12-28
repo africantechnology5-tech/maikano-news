@@ -72,6 +72,34 @@ try{
   const [cats,ps]=await Promise.all([ids.length?client.from('categories').select('id,name').in('id',ids):Promise.resolve({data:[],error:null}),pubs.length?client.from('publishers').select('id,name').in('id',pubs):Promise.resolve({data:[],error:null})]);
   if(cats.error||ps.error)throw cats.error||ps.error;const names=new Map([...(cats.data||[]).map(x=>[x.id,{name:x.name,type:'Category'}]),...(ps.data||[]).map(x=>[x.id,{name:x.name,type:'Publisher'}])]);
   rows.forEach(row=>{const id=row.category_id||row.publisher_id,info=names.get(id);if(!info)return;content.append(item(info.name,info.type,'Unfollow',async()=>{let q=client.from('user_follows').delete().eq('user_id',user.id);q=q.eq(row.category_id?'category_id':'publisher_id',id);const x=await q;if(x.error){say(x.error.message,true);return}load(tab)}))});
+ }else if(tab==='publishers'){
+  const [pubResult,followResult]=await Promise.all([
+   client.from('publishers').select('id,name,description,logo_url').eq('is_active',true).order('name').limit(100),
+   client.from('user_follows').select('publisher_id').eq('user_id',user.id).not('publisher_id','is',null)
+  ]);
+  if(pubResult.error||followResult.error)throw pubResult.error||followResult.error;
+  const followed=new Set((followResult.data||[]).map(x=>x.publisher_id));
+  const publishers=pubResult.data||[];
+  if(!publishers.length){renderEmpty('No publishers are available yet.');return}
+  publishers.forEach(p=>{
+   const box=document.createElement('article');box.className='dashItem';
+   if(p.logo_url){const im=document.createElement('img');im.src=p.logo_url;im.alt='';im.loading='lazy';box.append(im)}
+   const body=document.createElement('div'),h=document.createElement('h3'),desc=document.createElement('p'),actions=document.createElement('div'),b=document.createElement('button');
+   h.textContent=p.name;desc.textContent=p.description||'News publisher';actions.className='dashActions';b.type='button';
+   const sync=()=>{b.textContent=followed.has(p.id)?'Unfollow publisher':'Follow publisher'};
+   sync();
+   b.onclick=async()=>{
+    b.disabled=true;const isFollowing=followed.has(p.id);
+    try{
+     const {data,error}=await client.functions.invoke('manage-follows',{body:{action:isFollowing?'unfollow_publisher':'follow_publisher',publisher_id:p.id}});
+     if(error)throw error;if(data?.error)throw new Error(data.error);
+     if(isFollowing)followed.delete(p.id);else followed.add(p.id);
+     sync();say(isFollowing?'Publisher unfollowed.':'Publisher followed.');
+    }catch(e){say(e.message||'Could not update publisher follow.',true)}
+    finally{b.disabled=false}
+   };
+   actions.append(b);body.append(h,desc,actions);box.append(body);content.append(box);
+  });
  }else{
   const r=await client.from('notifications').select('id,title,body,article_id,read_at,created_at').eq('user_id',user.id).order('created_at',{ascending:false}).limit(50);
   if(r.error)throw r.error;const rows=r.data||[];if(!rows.length){renderEmpty('You have no notifications yet.');return}
