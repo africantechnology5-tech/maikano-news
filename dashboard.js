@@ -18,7 +18,7 @@ async function refreshPushButton(){
  if(!('serviceWorker'in navigator)||!('PushManager'in window)||!('Notification'in window)){
   b.disabled=true;b.textContent='Push is not supported in this browser';return;
  }
- if(!window.MAIKANO_VAPID_PUBLIC_KEY){b.disabled=true;b.textContent='Push setup is not complete';return}
+ if(!window.MAIKANO_PUSH_READY||!window.MAIKANO_VAPID_PUBLIC_KEY){b.disabled=true;b.textContent='Push setup is being completed';return}
  try{
   const reg=await navigator.serviceWorker.ready;
   const sub=await reg.pushManager.getSubscription();
@@ -29,7 +29,7 @@ async function togglePush(){
  const b=$('pushToggle');if(!b||!user)return;
  b.disabled=true;
  try{
-  if(!window.MAIKANO_VAPID_PUBLIC_KEY)throw new Error('Push notifications are not fully configured yet.');
+  if(!window.MAIKANO_PUSH_READY||!window.MAIKANO_VAPID_PUBLIC_KEY)throw new Error('Push notifications are not fully configured yet.');
   const reg=await navigator.serviceWorker.register('/sw.js');
   let sub=await reg.pushManager.getSubscription();
   if(sub){
