@@ -1,0 +1,11 @@
+{
+  "name": "BREAKING NEWS",
+  "short_name": "BREAKING NEWS",
+  "description": "The world. In focus.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f4f5f6",
+  "theme_color": "#111d2b",
+  "icons": []
+}
