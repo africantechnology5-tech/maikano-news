@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Sign in or create your BREAKING NEWS reader account."><meta name="theme-color" content="#111d2b"><title>Reader Account | BREAKING NEWS</title><link rel="stylesheet" href="styles.css?v=20261228-auth1">
+<style>
+.accountWrap{max-width:680px;margin:34px auto 70px;padding:0 16px}.accountCard{background:var(--paper,#fff);border:1px solid var(--line,#ddd);border-radius:14px;padding:clamp(20px,5vw,34px);box-shadow:0 12px 32px #10203012}.accountCard h1{font-size:clamp(27px,5vw,36px);margin:0 0 8px}.accountIntro{color:var(--muted,#667);line-height:1.6}.accountTabs{display:flex;gap:8px;margin:24px 0}.accountTabs button,.accountForm button,.accountActions button{border:0;border-radius:7px;padding:12px 17px;background:#1a2939;color:white;font-weight:750;cursor:pointer}.accountTabs button[aria-selected=true]{background:#c51f32}.accountForm{display:grid;gap:12px}.accountForm label{font-weight:700;font-size:14px}.accountForm input{width:100%;box-sizing:border-box;padding:13px;border:1px solid #ccd4dc;border-radius:7px;background:#fff;color:#172332;font:inherit}.accountForm button{margin-top:8px;background:#c51f32}.accountForm small,.accountNote{color:#687586;line-height:1.5}.accountStatus{padding:12px;border-radius:7px;background:#eef3f7;color:#172332;min-height:22px;line-height:1.5}.accountStatus:empty{display:none}.accountProfile{display:none}.accountProfile.show{display:block}.accountForm[hidden],.accountTabs[hidden]{display:none}.accountActions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.accountActions button:last-child{background:#526174}.accountTop{background:#111d2b;color:#fff;padding:18px 0}.accountTop .wrap{display:flex;justify-content:space-between;align-items:center;gap:14px}.accountBrand{font-size:22px;font-weight:900;color:white;text-decoration:none}.accountBrand span{background:#c51f32;padding:3px 6px;border-radius:3px}.accountBack{color:#fff;text-decoration:none;font-weight:700}@media(max-width:480px){.accountTabs button{flex:1;padding:12px 8px}.accountTop .wrap{padding:0 16px}}
+</style></head><body>
+<header class="accountTop"><div class="wrap"><a class="accountBrand" href="index.html">BREAKING <span>NEWS</span></a><a class="accountBack" href="index.html">← Back to news</a></div></header>
+<main class="accountWrap"><section class="accountCard">
+<h1 id="accountTitle">Your reader account</h1><p class="accountIntro">Sign in to manage your reader profile and keep your BREAKING NEWS experience in one place.</p>
+<div class="accountTabs" id="accountTabs" role="tablist"><button type="button" id="loginTab" aria-selected="true">Log in</button><button type="button" id="signupTab" aria-selected="false">Create account</button></div>
+<form class="accountForm" id="loginForm">
+<label for="loginEmail">Email address</label><input id="loginEmail" type="email" autocomplete="email" required maxlength="254">
+<label for="loginPassword">Password</label><input id="loginPassword" type="password" autocomplete="current-password" required minlength="8">
+<button type="submit">Log in</button><small><button type="button" id="forgotButton" style="background:none;color:#b51c30;padding:0;border:0">Forgot password?</button></small>
+</form>
+<form class="accountForm" id="signupForm" hidden>
+<label for="fullName">Full name</label><input id="fullName" type="text" autocomplete="name" required minlength="2" maxlength="100">
+<label for="signupEmail">Email address</label><input id="signupEmail" type="email" autocomplete="email" required maxlength="254">
+<label for="signupPassword">Create password</label><input id="signupPassword" type="password" autocomplete="new-password" required minlength="8">
+<small>Use at least 8 characters. You may be asked to verify your email before signing in.</small><button type="submit">Create account</button>
+</form>
+<form class="accountForm" id="resetForm" hidden>
+<label for="newPassword">New password</label><input id="newPassword" type="password" autocomplete="new-password" minlength="8" required><button type="submit">Save new password</button>
+</form>
+<section class="accountProfile" id="profilePanel"><h2>Reader profile</h2><p id="signedInEmail" class="accountNote"></p><form class="accountForm" id="profileForm"><label for="profileName">Display name</label><input id="profileName" maxlength="100" minlength="2" required><button type="submit">Save profile</button></form><div class="accountActions"><button type="button" id="logoutButton">Log out</button><button type="button" id="homeButton">Return to news</button></div></section>
+<p class="accountStatus" id="accountStatus" role="status" aria-live="polite"></p>
+<p class="accountNote">Your password is handled by Supabase Authentication. Never share it with anyone. By creating an account, you agree to use the site responsibly.</p>
+</section></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="supabase-config.js"></script><script src="auth.js"></script></body></html>
