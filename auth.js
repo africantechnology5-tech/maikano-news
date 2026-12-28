@@ -1,17 +1,7 @@
 (function(){
  const $=id=>document.getElementById(id),status=$('accountStatus');
- if(!window.supabase){
-  status.textContent='Loading secure account service…';
-  if(!window.__breakingSupabaseFallbackStarted){
-   window.__breakingSupabaseFallbackStarted=true;
-   const sdk=document.createElement('script');
-   sdk.src='https://unpkg.com/@supabase/supabase-js@2';
-   sdk.onload=()=>{if(window.supabase){status.textContent='Account service loaded. Refreshing…';location.reload()}else{status.textContent='Could not load the account service. Check your internet connection and reload.'}};
-   sdk.onerror=()=>{status.textContent='Could not load the account service. Check your internet connection and reload.'};
-   document.head.appendChild(sdk);
-  }
-  return;
- }
+ function startAccount(){
+ if(!window.supabase){status.textContent='Account service could not start. Please reload the page.';return}
  if(!window.MAIKANO_SUPABASE_URL||!window.MAIKANO_SUPABASE_ANON_KEY){status.textContent='Supabase public configuration is missing. Please contact the site administrator.';return}
  const client=window.supabase.createClient(window.MAIKANO_SUPABASE_URL,window.MAIKANO_SUPABASE_ANON_KEY);
  const tabs=$('accountTabs'),login=$('loginForm'),signup=$('signupForm'),reset=$('resetForm'),profile=$('profilePanel');
@@ -34,4 +24,12 @@
  $('homeButton').onclick=()=>location.href='index.html';
  client.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY'){mode('reset');say('Choose a new password.')}else if(session?.user&&event==='SIGNED_IN'){showUser(session.user)}});
  (async()=>{const params=new URLSearchParams(location.search);if(params.get('verified')==='1')say('Email verified. You can now log in.');if(params.get('mode')==='reset'){mode('reset');return}const {data:{session}}=await client.auth.getSession();if(session?.user){await showUser(session.user)}else{mode(params.get('mode')==='signup'?'signup':'login')}})();
+ }
+ if(window.supabase){startAccount();return}
+ status.textContent='Loading secure account service…';
+ const sdk=document.createElement('script');
+ sdk.src='https://unpkg.com/@supabase/supabase-js@2';
+ sdk.onload=()=>startAccount();
+ sdk.onerror=()=>{status.textContent='Could not load the account service. Check your internet connection and reload.'};
+ document.head.appendChild(sdk);
 })();
