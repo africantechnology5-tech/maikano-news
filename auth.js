@@ -1,6 +1,18 @@
 (function(){
  const $=id=>document.getElementById(id),status=$('accountStatus');
- if(!window.supabase||!window.MAIKANO_SUPABASE_URL||!window.MAIKANO_SUPABASE_ANON_KEY){status.textContent='Account service is not configured. Please try again later.';return}
+ if(!window.supabase){
+  status.textContent='Loading secure account service…';
+  if(!window.__breakingSupabaseFallbackStarted){
+   window.__breakingSupabaseFallbackStarted=true;
+   const sdk=document.createElement('script');
+   sdk.src='https://unpkg.com/@supabase/supabase-js@2';
+   sdk.onload=()=>{if(window.supabase){status.textContent='Account service loaded. Refreshing…';location.reload()}else{status.textContent='Could not load the account service. Check your internet connection and reload.'}};
+   sdk.onerror=()=>{status.textContent='Could not load the account service. Check your internet connection and reload.'};
+   document.head.appendChild(sdk);
+  }
+  return;
+ }
+ if(!window.MAIKANO_SUPABASE_URL||!window.MAIKANO_SUPABASE_ANON_KEY){status.textContent='Supabase public configuration is missing. Please contact the site administrator.';return}
  const client=window.supabase.createClient(window.MAIKANO_SUPABASE_URL,window.MAIKANO_SUPABASE_ANON_KEY);
  const tabs=$('accountTabs'),login=$('loginForm'),signup=$('signupForm'),reset=$('resetForm'),profile=$('profilePanel');
  function say(t){status.textContent=t}
