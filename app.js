@@ -158,7 +158,28 @@ async function loadPublishedArticles(){
  if(!window.supabase||!window.MAIKANO_SUPABASE_URL||!window.MAIKANO_SUPABASE_ANON_KEY)return;
  try{
   newsroomClient=newsroomClient||window.supabase.createClient(window.MAIKANO_SUPABASE_URL,window.MAIKANO_SUPABASE_ANON_KEY);
-  const {data,error}=await newsroomClient.from('articles').select('id,title,slug,summary,content,cover_image,featured,views_count,published_at,created_at,source_url,language,category:categories(id,name),author:authors(name),publisher:publishers(id,name),article_media(media_url,media_type,position)').eq('status','published').lte('published_at',new Date().toISOString()).order('published_at',{ascending:false}).limit(30);
+  const articleFields='id,title,slug,summary,content,cover_image,featured,views_count,published_at,created_at,source_url,language,category:categories(id,name),author:authors(name),publisher:publishers(id,name),article_media(media_url,media_type,position)';
+  let data=null,error=null;
+  // Signed-in readers receive followed-category/publisher stories first, then the latest published stories.
+  // Visitors who are signed out keep the normal public latest-news feed.
+  try{
+   const {data:auth}=await newsroomClient.auth.getUser();
+   if(auth?.user){
+    const {data:feed,error:feedError}=await newsroomClient.functions.invoke('personalized-news-feed',{body:{limit:30,offset:0}});
+    if(!feedError&&!feed?.error&&Array.isArray(feed?.articles)){
+     const ids=feed.articles.map(a=>a.id).filter(Boolean);
+     if(ids.length){
+      const result=await newsroomClient.from('articles').select(articleFields).in('id',ids).eq('status','published').lte('published_at',new Date().toISOString());
+      data=result.data;error=result.error;
+      if(!error){const order=new Map(ids.map((id,index)=>[id,index]));data.sort((a,b)=>(order.get(a.id)??999)-(order.get(b.id)??999));}
+     }else{data=[];}
+    }
+   }
+  }catch(feedError){console.warn('Personalized feed unavailable; using latest news:',feedError)}
+  if(!Array.isArray(data)){
+   const result=await newsroomClient.from('articles').select(articleFields).eq('status','published').lte('published_at',new Date().toISOString()).order('published_at',{ascending:false}).limit(30);
+   data=result.data;error=result.error;
+  }
   if(error)throw error;
   const existing=new Map(stories.filter(s=>s.articleId).map(s=>[s.articleId,s]));
   const live=(data||[]).map(a=>{
