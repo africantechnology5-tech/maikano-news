@@ -8,6 +8,52 @@ function articleCard(a,action){const box=document.createElement('article');box.c
 function item(titleText,bodyText,buttonText,handler){const box=document.createElement('article');box.className='dashItem';const body=document.createElement('div');const h=document.createElement('h3');h.textContent=titleText;const p=document.createElement('p');p.textContent=bodyText||'';body.append(h,p);if(buttonText){const actions=document.createElement('div');actions.className='dashActions';const b=document.createElement('button');b.textContent=buttonText;b.onclick=handler;actions.append(b);body.append(actions)}box.append(body);return box}
 function run(action,extra={}){return client.functions.invoke(action.name,{body:{action:action.action,...extra}})}
 let client,user,active='saved';
+function vapidBytes(value){
+ const padding='='.repeat((4-value.length%4)%4);
+ const raw=atob((value+padding).replace(/-/g,'+').replace(/_/g,'/'));
+ return Uint8Array.from(raw,c=>c.charCodeAt(0));
+}
+async function refreshPushButton(){
+ const b=$('pushToggle');if(!b)return;
+ if(!('serviceWorker'in navigator)||!('PushManager'in window)||!('Notification'in window)){
+  b.disabled=true;b.textContent='Push is not supported in this browser';return;
+ }
+ if(!window.MAIKANO_VAPID_PUBLIC_KEY){b.disabled=true;b.textContent='Push setup is not complete';return}
+ try{
+  const reg=await navigator.serviceWorker.ready;
+  const sub=await reg.pushManager.getSubscription();
+  b.textContent=sub?'Disable push notifications':'Enable push notifications';
+ }catch(e){b.disabled=true;b.textContent='Push settings unavailable'}
+}
+async function togglePush(){
+ const b=$('pushToggle');if(!b||!user)return;
+ b.disabled=true;
+ try{
+  if(!window.MAIKANO_VAPID_PUBLIC_KEY)throw new Error('Push notifications are not fully configured yet.');
+  const reg=await navigator.serviceWorker.register('/sw.js');
+  let sub=await reg.pushManager.getSubscription();
+  if(sub){
+   const endpoint=sub.endpoint;
+   const del=await client.from('push_subscriptions').delete().eq('user_id',user.id).eq('endpoint',endpoint);
+   if(del.error)throw del.error;
+   await sub.unsubscribe();
+   say('Push notifications disabled on this device.');
+  }else{
+   const permission=await Notification.requestPermission();
+   if(permission!=='granted')throw new Error('Notification permission was not granted.');
+   sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:vapidBytes(window.MAIKANO_VAPID_PUBLIC_KEY)});
+   const json=sub.toJSON();
+   if(!json.keys?.p256dh||!json.keys?.auth)throw new Error('The browser did not return a valid push subscription.');
+   const saved=await client.from('push_subscriptions').upsert({
+    user_id:user.id,endpoint:json.endpoint,p256dh:json.keys.p256dh,auth:json.keys.auth,
+    user_agent:navigator.userAgent
+   },{onConflict:'endpoint'});
+   if(saved.error){await sub.unsubscribe();throw saved.error}
+   say('Push notifications enabled on this device.');
+  }
+ }catch(e){console.error('Push subscription error',e);say(e.message||'Could not update push notification settings.',true)}
+ finally{b.disabled=false;await refreshPushButton()}
+}
 async function load(tab){active=tab;content.innerHTML='';title.textContent=({saved:'Saved articles',history:'Reading history',follows:'Following',notifications:'Notifications'})[tab];
 try{
  if(tab==='saved'){
@@ -33,6 +79,6 @@ try{
  }
 }catch(e){console.error('Dashboard section load failed',tab,e);say(e.message||'Could not load this section. Please try again.',true);renderEmpty('This section could not be loaded.')}
 }
-async function start(){if(!window.supabase||!window.MAIKANO_SUPABASE_URL||!window.MAIKANO_SUPABASE_ANON_KEY){say('Account service is unavailable. Reload the page.',true);return}client=window.supabase.createClient(window.MAIKANO_SUPABASE_URL,window.MAIKANO_SUPABASE_ANON_KEY);const {data,error}=await client.auth.getUser();if(error||!data.user){location.href='auth.html?mode=login&next=dashboard.html';return}user=data.user;$('welcome').textContent='Welcome, '+(user.user_metadata?.full_name||user.email||'reader');$('emailLine').textContent=user.email||'Your reader dashboard';document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));load(b.dataset.tab)});await load('saved')}
+async function start(){if(!window.supabase||!window.MAIKANO_SUPABASE_URL||!window.MAIKANO_SUPABASE_ANON_KEY){say('Account service is unavailable. Reload the page.',true);return}client=window.supabase.createClient(window.MAIKANO_SUPABASE_URL,window.MAIKANO_SUPABASE_ANON_KEY);const {data,error}=await client.auth.getUser();if(error||!data.user){location.href='auth.html?mode=login&next=dashboard.html';return}user=data.user;await refreshPushButton();$('pushToggle')?.addEventListener('click',togglePush);$('welcome').textContent='Welcome, '+(user.user_metadata?.full_name||user.email||'reader');$('emailLine').textContent=user.email||'Your reader dashboard';document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));load(b.dataset.tab)});await load('saved')}
 if(window.supabase)start();else{const sdk=document.createElement('script');sdk.src='https://unpkg.com/@supabase/supabase-js@2';sdk.onload=start;sdk.onerror=()=>say('Could not load account service. Check your connection.',true);document.head.append(sdk)}
 })();
