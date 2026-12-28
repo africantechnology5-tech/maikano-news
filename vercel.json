@@ -1,14 +1,52 @@
 {
   "rewrites": [
-    { "source": "/account", "destination": "/auth.html" },
-    { "source": "/account/", "destination": "/auth.html" },
-    { "source": "/login", "destination": "/auth.html?mode=login" },
-    { "source": "/signup", "destination": "/auth.html?mode=signup" },
-    { "source": "/register", "destination": "/auth.html?mode=signup" },
-    { "source": "/reader-account", "destination": "/auth.html" },
-    { "source": "/profile", "destination": "/auth.html" },
-    { "source": "/dashboard", "destination": "/dashboard.html" },
-    { "source": "/my-account", "destination": "/auth.html" },
-    { "source": "/my-dashboard", "destination": "/dashboard.html" }
+    {
+      "source": "/articles/:slug/",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/articles/:slug",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/account",
+      "destination": "/auth.html"
+    },
+    {
+      "source": "/account/",
+      "destination": "/auth.html"
+    },
+    {
+      "source": "/login",
+      "destination": "/auth.html?mode=login"
+    },
+    {
+      "source": "/signup",
+      "destination": "/auth.html?mode=signup"
+    },
+    {
+      "source": "/register",
+      "destination": "/auth.html?mode=signup"
+    },
+    {
+      "source": "/reader-account",
+      "destination": "/auth.html"
+    },
+    {
+      "source": "/profile",
+      "destination": "/auth.html"
+    },
+    {
+      "source": "/dashboard",
+      "destination": "/dashboard.html"
+    },
+    {
+      "source": "/my-account",
+      "destination": "/auth.html"
+    },
+    {
+      "source": "/my-dashboard",
+      "destination": "/dashboard.html"
+    }
   ]
 }
