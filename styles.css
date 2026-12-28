@@ -488,3 +488,7 @@ button,a,input,select{transition:color .18s,background-color .18s,border-color .
  .articleHomeLink{min-height:42px;padding:9px 13px}
  .articleKicker .kicker{font-size:10px}
 }
+
+/* Reader account header link */
+.actions .accountLink{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;font-weight:700;min-height:42px}
+@media(max-width:600px){.mast>.actions>.accountLink{min-height:46px;padding:10px 7px;font-size:12px}}
