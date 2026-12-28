@@ -1,0 +1,28 @@
+(function(){
+const $=id=>document.getElementById(id),status=$('dashStatus'),content=$('panelContent'),title=$('panelTitle');
+function say(t,err=false){status.textContent=t;status.className='dashStatus'+(err?' error':'')}
+function escapeText(v){return String(v??'')}
+function renderEmpty(msg){content.innerHTML='';const p=document.createElement('p');p.className='dashEmpty';p.textContent=msg;content.append(p)}
+function articleCard(a,action){const box=document.createElement('article');box.className='dashItem';if(a.cover_image){const im=document.createElement('img');im.src=a.cover_image;im.alt='';im.loading='lazy';box.append(im)}const body=document.createElement('div');const h=document.createElement('h3');h.textContent=a.title||'Untitled';const p=document.createElement('p');p.textContent=a.summary||'Open this story to read more.';const link=document.createElement('a');link.href='index.html?article='+encodeURIComponent(a.slug||'');link.textContent='Read article';body.append(h,p,link);if(action){const actions=document.createElement('div');actions.className='dashActions';const b=document.createElement('button');b.type='button';b.textContent=action.label;b.onclick=action.run;actions.append(b);body.append(actions)}box.append(body);return box}
+function item(titleText,bodyText,buttonText,handler){const box=document.createElement('article');box.className='dashItem';const body=document.createElement('div');const h=document.createElement('h3');h.textContent=titleText;const p=document.createElement('p');p.textContent=bodyText||'';body.append(h,p);if(buttonText){const actions=document.createElement('div');actions.className='dashActions';const b=document.createElement('button');b.textContent=buttonText;b.onclick=handler;actions.append(b);body.append(actions)}box.append(body);return box}
+function run(action,extra={}){return client.functions.invoke(action.name,{body:{action:action.action,...extra}})}
+let client,user,active='saved';
+async function load(tab){active=tab;content.innerHTML='';title.textContent=({saved:'Saved articles',history:'Reading history',follows:'Following',notifications:'Notifications'})[tab];
+try{
+if(tab==='saved'||tab==='history'){
+ const r=await run({name:'manage-reading',action:tab==='saved'?'bookmarks_list':'reading_history'},{limit:30});
+ if(r.error)throw r.error;const rows=tab==='saved'?r.data?.bookmarks:r.data?.history;
+ if(!rows?.length){renderEmpty(tab==='saved'?'You have not saved any articles yet.':'Your reading history is empty.');return}
+ rows.forEach(row=>{const a=row.article;if(!a)return;content.append(articleCard(a,tab==='saved'?{label:'Remove saved article',run:async()=>{const x=await run({name:'manage-reading',action:'bookmark_remove'},{article_id:a.id});if(x.error){say(x.error.message,true);return}load(tab)}}:null))});
+}else if(tab==='follows'){
+ const r=await run({name:'manage-follows',action:'list'});if(r.error)throw r.error;const rows=r.data?.follows||[];if(!rows.length){renderEmpty('You are not following any categories or publishers yet.');return}
+ const ids=rows.filter(x=>x.category_id).map(x=>x.category_id),pubs=rows.filter(x=>x.publisher_id).map(x=>x.publisher_id);const [cats,ps]=await Promise.all([ids.length?client.from('categories').select('id,name').in('id',ids):Promise.resolve({data:[]}),pubs.length?client.from('publishers').select('id,name').in('id',pubs):Promise.resolve({data:[]})]);if(cats.error||ps.error)throw cats.error||ps.error;const names=new Map([...(cats.data||[]).map(x=>[x.id,{name:x.name,type:'Category'}]),...(ps.data||[]).map(x=>[x.id,{name:x.name,type:'Publisher'}])]);rows.forEach(row=>{const id=row.category_id||row.publisher_id,info=names.get(id);if(!info)return;content.append(item(info.name,info.type,'Unfollow',async()=>{const x=await run({name:'manage-follows',action:row.category_id?'unfollow_category':'unfollow_publisher'},{[row.category_id?'category_id':'publisher_id']:id});if(x.error){say(x.error.message,true);return}load(tab)}))});
+}else{
+ const r=await run({name:'manage-notifications',action:'list'},{limit:50});if(r.error)throw r.error;const rows=r.data?.notifications||[];if(!rows.length){renderEmpty('You have no notifications yet.');return}
+ rows.forEach(n=>content.append(item(n.title,n.body+(n.read_at?' · Read':' · Unread'),n.read_at?null:'Mark as read',async()=>{const x=await run({name:'manage-notifications',action:'mark_read'},{id:n.id});if(x.error){say(x.error.message,true);return}load(tab)})))
+}
+}catch(e){say(e.message||'Could not load this section. Please try again.',true);renderEmpty('This section could not be loaded.')}
+}
+async function start(){if(!window.supabase||!window.MAIKANO_SUPABASE_URL||!window.MAIKANO_SUPABASE_ANON_KEY){say('Account service is unavailable. Reload the page.',true);return}client=window.supabase.createClient(window.MAIKANO_SUPABASE_URL,window.MAIKANO_SUPABASE_ANON_KEY);const {data,error}=await client.auth.getUser();if(error||!data.user){location.href='auth.html?mode=login&next=dashboard.html';return}user=data.user;$('welcome').textContent='Welcome, '+(user.user_metadata?.full_name||user.email||'reader');$('emailLine').textContent=user.email||'Your reader dashboard';document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));load(b.dataset.tab)});await load('saved')}
+if(window.supabase)start();else{const sdk=document.createElement('script');sdk.src='https://unpkg.com/@supabase/supabase-js@2';sdk.onload=start;sdk.onerror=()=>say('Could not load account service. Check your connection.',true);document.head.append(sdk)}
+})();
