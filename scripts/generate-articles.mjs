@@ -9,13 +9,17 @@ if(!url||!key) throw new Error('Supabase public URL/key not found in supabase-co
 
 const endpoint=new URL('/rest/v1/articles',url);
 endpoint.search=new URLSearchParams({
-  select:'slug,headline,category,country,summary,body,author,source_url,image_url,published_at',
+  select:'slug,title,summary,content,source_url,cover_image,published_at,category:categories(name),author:authors(name),publisher:publishers(name),article_media(media_url,media_type,position)',
   status:'eq.published',order:'published_at.desc',limit:'500'
 }).toString();
 const response=await fetch(endpoint,{headers:{apikey:key,Authorization:'Bearer '+key}});
 if(!response.ok) throw new Error('Supabase article fetch failed: '+response.status+' '+(await response.text()).slice(0,500));
-const articles=await response.json();
-const base='https://africantechnology5-tech.github.io/maikano-news/';
+const rawArticles=await response.json();
+const articles=rawArticles.map(a=>{
+  const media=(a.article_media||[]).filter(m=>m.media_type==='image').sort((x,y)=>(x.position||0)-(y.position||0))[0];
+  return {...a,headline:a.title,category:a.category?.name||'World',country:'',summary:a.summary||'',body:a.content||'',author:a.author?.name||a.publisher?.name||'BREAKING NEWS Desk',image_url:a.cover_image||media?.media_url||''};
+});
+const base='https://breaking-news-git-main-africantechnology5-2999.vercel.app/';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeSlug=value=>String(value||'').trim().toLowerCase().replace(/[^a-z0-9-]+/g,'-').replace(/^-+|-+$/g,'');
 const safeHttp=value=>{try{const u=new URL(value);return ['http:','https:'].includes(u.protocol)?u.href:''}catch{return ''}};
