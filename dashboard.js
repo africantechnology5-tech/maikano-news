@@ -9,19 +9,28 @@ function run(action,extra={}){return client.functions.invoke(action.name,{body:{
 let client,user,active='saved';
 async function load(tab){active=tab;content.innerHTML='';title.textContent=({saved:'Saved articles',history:'Reading history',follows:'Following',notifications:'Notifications'})[tab];
 try{
-if(tab==='saved'||tab==='history'){
- const r=await run({name:'manage-reading',action:tab==='saved'?'bookmarks_list':'reading_history'},{limit:30});
- if(r.error)throw r.error;const rows=tab==='saved'?r.data?.bookmarks:r.data?.history;
- if(!rows?.length){renderEmpty(tab==='saved'?'You have not saved any articles yet.':'Your reading history is empty.');return}
- rows.forEach(row=>{const a=row.article;if(!a)return;content.append(articleCard(a,tab==='saved'?{label:'Remove saved article',run:async()=>{const x=await run({name:'manage-reading',action:'bookmark_remove'},{article_id:a.id});if(x.error){say(x.error.message,true);return}load(tab)}}:null))});
-}else if(tab==='follows'){
- const r=await run({name:'manage-follows',action:'list'});if(r.error)throw r.error;const rows=r.data?.follows||[];if(!rows.length){renderEmpty('You are not following any categories or publishers yet.');return}
- const ids=rows.filter(x=>x.category_id).map(x=>x.category_id),pubs=rows.filter(x=>x.publisher_id).map(x=>x.publisher_id);const [cats,ps]=await Promise.all([ids.length?client.from('categories').select('id,name').in('id',ids):Promise.resolve({data:[]}),pubs.length?client.from('publishers').select('id,name').in('id',pubs):Promise.resolve({data:[]})]);if(cats.error||ps.error)throw cats.error||ps.error;const names=new Map([...(cats.data||[]).map(x=>[x.id,{name:x.name,type:'Category'}]),...(ps.data||[]).map(x=>[x.id,{name:x.name,type:'Publisher'}])]);rows.forEach(row=>{const id=row.category_id||row.publisher_id,info=names.get(id);if(!info)return;content.append(item(info.name,info.type,'Unfollow',async()=>{const x=await run({name:'manage-follows',action:row.category_id?'unfollow_category':'unfollow_publisher'},{[row.category_id?'category_id':'publisher_id']:id});if(x.error){say(x.error.message,true);return}load(tab)}))});
-}else{
- const r=await run({name:'manage-notifications',action:'list'},{limit:50});if(r.error)throw r.error;const rows=r.data?.notifications||[];if(!rows.length){renderEmpty('You have no notifications yet.');return}
- rows.forEach(n=>content.append(item(n.title,n.body+(n.read_at?' · Read':' · Unread'),n.read_at?null:'Mark as read',async()=>{const x=await run({name:'manage-notifications',action:'mark_read'},{id:n.id});if(x.error){say(x.error.message,true);return}load(tab)})))
-}
-}catch(e){say(e.message||'Could not load this section. Please try again.',true);renderEmpty('This section could not be loaded.')}
+ if(tab==='saved'){
+  const r=await client.from('bookmarks').select('id,created_at,article:articles(id,title,slug,summary,cover_image,status,published_at)').eq('user_id',user.id).order('created_at',{ascending:false}).limit(50);
+  if(r.error)throw r.error;const rows=(r.data||[]).filter(x=>x.article&&x.article.status==='published');
+  if(!rows.length){renderEmpty('You have not saved any articles yet.');return}
+  rows.forEach(row=>content.append(articleCard(row.article,{label:'Remove saved article',run:async()=>{const x=await client.from('bookmarks').delete().eq('id',row.id).eq('user_id',user.id);if(x.error){say(x.error.message,true);return}load(tab)}})));
+ }else if(tab==='history'){
+  const r=await client.from('article_views').select('article_id,viewed_at,article:articles(id,title,slug,summary,cover_image,status,published_at)').eq('user_id',user.id).order('viewed_at',{ascending:false}).limit(100);
+  if(r.error)throw r.error;const seen=new Set(),rows=[];for(const x of r.data||[]){if(!seen.has(x.article_id)&&x.article&&x.article.status==='published'){seen.add(x.article_id);rows.push(x)}}
+  if(!rows.length){renderEmpty('Your reading history is empty.');return}rows.forEach(row=>content.append(articleCard(row.article)));
+ }else if(tab==='follows'){
+  const r=await client.from('user_follows').select('category_id,publisher_id,created_at').eq('user_id',user.id).order('created_at',{ascending:false});
+  if(r.error)throw r.error;const rows=r.data||[];if(!rows.length){renderEmpty('You are not following any categories or publishers yet.');return}
+  const ids=rows.filter(x=>x.category_id).map(x=>x.category_id),pubs=rows.filter(x=>x.publisher_id).map(x=>x.publisher_id);
+  const [cats,ps]=await Promise.all([ids.length?client.from('categories').select('id,name').in('id',ids):Promise.resolve({data:[],error:null}),pubs.length?client.from('publishers').select('id,name').in('id',pubs):Promise.resolve({data:[],error:null})]);
+  if(cats.error||ps.error)throw cats.error||ps.error;const names=new Map([...(cats.data||[]).map(x=>[x.id,{name:x.name,type:'Category'}]),...(ps.data||[]).map(x=>[x.id,{name:x.name,type:'Publisher'}])]);
+  rows.forEach(row=>{const id=row.category_id||row.publisher_id,info=names.get(id);if(!info)return;content.append(item(info.name,info.type,'Unfollow',async()=>{let q=client.from('user_follows').delete().eq('user_id',user.id);q=q.eq(row.category_id?'category_id':'publisher_id',id);const x=await q;if(x.error){say(x.error.message,true);return}load(tab)}))});
+ }else{
+  const r=await client.from('notifications').select('id,title,body,article_id,read_at,created_at').eq('user_id',user.id).order('created_at',{ascending:false}).limit(50);
+  if(r.error)throw r.error;const rows=r.data||[];if(!rows.length){renderEmpty('You have no notifications yet.');return}
+  rows.forEach(n=>content.append(item(n.title,n.body+(n.read_at?' · Read':' · Unread'),n.read_at?null:'Mark as read',async()=>{const x=await client.from('notifications').update({read_at:new Date().toISOString()}).eq('id',n.id).eq('user_id',user.id);if(x.error){say(x.error.message,true);return}load(tab)})))
+ }
+}catch(e){console.error('Dashboard section load failed',tab,e);say(e.message||'Could not load this section. Please try again.',true);renderEmpty('This section could not be loaded.')}
 }
 async function start(){if(!window.supabase||!window.MAIKANO_SUPABASE_URL||!window.MAIKANO_SUPABASE_ANON_KEY){say('Account service is unavailable. Reload the page.',true);return}client=window.supabase.createClient(window.MAIKANO_SUPABASE_URL,window.MAIKANO_SUPABASE_ANON_KEY);const {data,error}=await client.auth.getUser();if(error||!data.user){location.href='auth.html?mode=login&next=dashboard.html';return}user=data.user;$('welcome').textContent='Welcome, '+(user.user_metadata?.full_name||user.email||'reader');$('emailLine').textContent=user.email||'Your reader dashboard';document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));load(b.dataset.tab)});await load('saved')}
 if(window.supabase)start();else{const sdk=document.createElement('script');sdk.src='https://unpkg.com/@supabase/supabase-js@2';sdk.onload=start;sdk.onerror=()=>say('Could not load account service. Check your connection.',true);document.head.append(sdk)}
