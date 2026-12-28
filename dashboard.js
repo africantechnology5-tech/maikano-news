@@ -1,4 +1,5 @@
 (function(){
+if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(error=>console.warn('Service worker registration failed',error));}
 const $=id=>document.getElementById(id),status=$('dashStatus'),content=$('panelContent'),title=$('panelTitle');
 function say(t,err=false){status.textContent=t;status.className='dashStatus'+(err?' error':'')}
 function escapeText(v){return String(v??'')}
