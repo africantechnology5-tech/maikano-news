@@ -173,7 +173,7 @@ async function loadPublishedArticles(){
   stories.splice(0,stories.length,...live,...staticStories);
   render();updateBreakingBanner();newsroomLoaded=true;
   const activeCountry=new URLSearchParams(location.search).get('country');if(activeCountry&&(['All Europe','All UK',...europeanCountries.slice(1)].includes(activeCountry)))filterCountry(activeCountry,false);
-  const pathMatch=location.pathname.match(/^\\/articles\\/([^/]+)\\/?$/i);const requested=new URLSearchParams(location.search).get('article')||(pathMatch?decodeURIComponent(pathMatch[1]):null);if(requested){const idx=stories.findIndex(s=>s.slug===requested);if(idx>=0&&!$('modal').classList.contains('open'))openStory(idx,false)}
+  const pathMatch=location.pathname.match(/^\/articles\/([^/]+)\/?$/i);const requested=new URLSearchParams(location.search).get('article')||(pathMatch?decodeURIComponent(pathMatch[1]):null);if(requested){const idx=stories.findIndex(s=>s.slug===requested);if(idx>=0&&!$('modal').classList.contains('open'))openStory(idx,false)}
  }catch(err){console.error('Could not load published newsroom articles:',err)}
 }
 const requestedCountry=new URLSearchParams(location.search).get('country');
