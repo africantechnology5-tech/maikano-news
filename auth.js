@@ -31,7 +31,7 @@
  $('logoutButton').onclick=async()=>{say('Signing out…');const {error}=await client.auth.signOut();if(error){say(error.message);return}location.href='index.html'};
  $('homeButton').onclick=()=>location.href='index.html';
  client.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY'){mode('reset');say('Choose a new password.')}else if(session?.user&&event==='SIGNED_IN'){showUser(session.user)}});
- (async()=>{const params=new URLSearchParams(location.search);if(params.get('verified')==='1')say('Email verified. You can now log in.');if(params.get('mode')==='reset'){mode('reset');return}const {data:{session}}=await client.auth.getSession();if(session?.user){await showUser(session.user)}else{mode(params.get('mode')==='signup'?'signup':'login')}})();
+ (async()=>{const params=new URLSearchParams(location.search);if(params.get('verified')==='1')say('Email verified. You can now log in.');if(params.get('mode')==='reset'){mode('reset');return}const {data:{session}}=await client.auth.getSession();if(session?.user){if(!continueToNext())await showUser(session.user)}else{mode(params.get('mode')==='signup'?'signup':'login')}})();
  }
  if(window.supabase){startAccount();return}
  status.textContent='Loading secure account service…';
