@@ -23,7 +23,7 @@
 <form class="accountForm" id="resetForm" hidden>
 <label for="newPassword">New password</label><input id="newPassword" type="password" autocomplete="new-password" minlength="8" required><button type="submit">Save new password</button>
 </form>
-<section class="accountProfile" id="profilePanel"><h2>Reader profile</h2><p id="signedInEmail" class="accountNote"></p><form class="accountForm" id="profileForm"><label for="profileName">Display name</label><input id="profileName" maxlength="100" minlength="2" required><button type="submit">Save profile</button></form><div class="accountActions"><button type="button" id="logoutButton">Log out</button><button type="button" id="homeButton">Return to news</button></div></section>
+<section class="accountProfile" id="profilePanel"><h2>Reader profile</h2><p id="signedInEmail" class="accountNote"></p><form class="accountForm" id="profileForm"><label for="profileName">Display name</label><input id="profileName" maxlength="100" minlength="2" required><button type="submit">Save profile</button></form><div class="accountActions"><button type="button" id="dashboardButton" onclick="location.href='dashboard.html'">My dashboard</button><button type="button" id="logoutButton">Log out</button><button type="button" id="homeButton">Return to news</button></div></section>
 <p class="accountStatus" id="accountStatus" role="status" aria-live="polite"></p>
 <p class="accountNote">Your password is handled by Supabase Authentication. Never share it with anyone. By creating an account, you agree to use the site responsibly.</p>
 </section></main>
