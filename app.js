@@ -82,8 +82,43 @@ function openStory(i,updateUrl=true){
    button.textContent=data?.already_following?'✓ Following':'✓ Following';button.disabled=false;
   }catch(error){console.warn('Follow action failed:',error);button.textContent=error.message||'Could not follow';button.disabled=false}
  }
- const followCategoryButton=$('followCategory');if(followCategoryButton)followCategoryButton.onclick=()=>followTarget(followCategoryButton,'follow_category',{category_id:s.categoryId});
- const followPublisherButton=$('followPublisher');if(followPublisherButton)followPublisherButton.onclick=()=>followTarget(followPublisherButton,'follow_publisher',{publisher_id:s.publisherId});
+ async function hydrateFollowButtons(){
+  if(!live||!s.categoryId&&!s.publisherId||!window.supabase)return;
+  try{
+   newsroomClient=newsroomClient||window.supabase.createClient(window.MAIKANO_SUPABASE_URL,window.MAIKANO_SUPABASE_ANON_KEY);
+   const {data:{user},error:authError}=await newsroomClient.auth.getUser();
+   if(authError||!user)return;
+   const {data,error}=await newsroomClient.from('user_follows').select('category_id,publisher_id').eq('user_id',user.id);
+   if(error)throw error;
+   const follows=data||[];
+   if(followCategoryButton){
+    const active=follows.some(f=>f.category_id===s.categoryId);
+    followCategoryButton.dataset.following=active?'true':'false';
+    followCategoryButton.textContent=active?'✓ Following':'＋ Follow '+s[0];
+   }
+   if(followPublisherButton){
+    const active=follows.some(f=>f.publisher_id===s.publisherId);
+    followPublisherButton.dataset.following=active?'true':'false';
+    followPublisherButton.textContent=active?'✓ Following':'＋ Follow publisher';
+   }
+  }catch(error){console.warn('Follow state could not be loaded:',error)}
+ }
+ const followCategoryButton=$('followCategory');
+ const followPublisherButton=$('followPublisher');
+ async function toggleFollow(button,kind,id){
+  const following=button.dataset.following==='true';
+  const field=kind==='category'?'category_id':'publisher_id';
+  const action=(following?'unfollow_':'follow_')+kind;
+  await followTarget(button,action,{[field]:id});
+  if(button.textContent==='✓ Following'){
+   button.dataset.following='true';
+  }else if(button.textContent.startsWith('＋ Follow')){
+   button.dataset.following='false';
+  }
+ }
+ if(followCategoryButton)followCategoryButton.onclick=()=>toggleFollow(followCategoryButton,'category',s.categoryId);
+ if(followPublisherButton)followPublisherButton.onclick=()=>toggleFollow(followPublisherButton,'publisher',s.publisherId);
+ hydrateFollowButtons();
 }function showHome(){ $('homeView').hidden=false;$('resultsView').hidden=true;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.textContent==='Home'))}function showResults(title,list){$('homeView').hidden=true;$('resultsView').hidden=false;$('resultsTitle').textContent=title;$('resultsCount').textContent=list.length+' stories';$('results').innerHTML=list.length?list.map(card).join(''):'<div class="empty">No sample stories in this section yet.</div>';const cf=$('countryFilters');cf.hidden=!(title==='Europe'||title==='UK');if(!cf.hidden){const names=title==='Europe'?europeanCountries:['All UK','United Kingdom'];cf.innerHTML=names.map(n=>'<button type="button" data-country="'+n+'" class="'+(n.startsWith('All')?'active':'')+'">'+n+'</button>').join('');}}function filter(c){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.textContent===c));if(c==='Home'){showHome();return}let list=stories.filter(s=>s[0].toLowerCase()===c.toLowerCase());showResults(c,list)}function filterCountry(country,updateUrl=true){document.querySelectorAll('[data-country]').forEach(b=>b.classList.toggle('active',b.dataset.country===country));if(updateUrl){const url=new URL(location.href);url.searchParams.set('country',country);url.searchParams.delete('article');history.replaceState({country},'',url)}const norm=v=>String(v||'').trim().toLowerCase();const europeanCountrySet=new Set(europeanCountries.slice(1).filter(n=>n!=='United Kingdom').map(norm));const isEuropeStory=s=>{const c=norm(s[4]);return norm(s[0])==='europe'&&(!c||europeanCountrySet.has(c))||europeanCountrySet.has(c)};let list;if(country==='All Europe'){list=stories.filter(isEuropeStory)}else if(country==='All UK'){list=stories.filter(s=>norm(s[0])==='uk'||norm(s[4])==='united kingdom')}else{list=stories.filter(s=>norm(s[4])===norm(country))}list.sort((a,b)=>{const ad=a[5]==='published'?new Date(a[7]||0).getTime():0;const bd=b[5]==='published'?new Date(b[7]||0).getTime():0;return bd-ad});$('resultsTitle').textContent=country==='All Europe'?'Europe':country==='All UK'?'United Kingdom':country;$('resultsCount').textContent=list.length+' stories'+(list.some(s=>s[5]==='published')?' · includes newsroom reports':' · country desk previews');$('results').innerHTML=list.length?list.map(card).join(''):'<div class="empty">No published stories for '+escapeHtml(country)+' yet. Our newsroom will add verified coverage here.</div>'}function search(){const q=$('query').value.trim().toLowerCase();if(!q){showHome();return}showResults('Search results',stories.filter(s=>s.join(' ').toLowerCase().includes(q)))}function render(){const live=stories.filter(s=>s[5]==='published');const featured=live;$('sideStories').innerHTML=featured.length?featured.slice(1,4).map(s=>'<article class="sideStory" data-index="'+stories.indexOf(s)+'">'+(s[10]?'<img class="sideThumbImage" src="'+escapeAttr(s[10])+'" alt="" loading="lazy">':'<div class="thumb '+escapeAttr(s[3]||'')+'"></div>')+'<div><div class="kicker">'+escapeHtml(s[0])+'</div><h3>'+escapeHtml(s[1])+'</h3><small class="meta">'+(s[5]==='published'?'BREAKING NEWSROOM':'ILLUSTRATIVE DEMO')+'</small></div></article>').join(''):'<p class="empty">More newsroom reports will appear here after publication.</p>';$('topStories').innerHTML=featured.length?featured.slice(0,3).map(card).join(''):'<p class="empty">No stories have been published yet. Please check back soon.</p>';$('latestStories').innerHTML=live.slice(3,9).map(card).join('');const hero=$('hero');if(live.length){const lead=live[0];hero.dataset.index=String(stories.indexOf(lead));hero.querySelector('label').textContent=lead.isBreaking?'BREAKING NEWS • TOP STORY':(lead[0]||'NEWS')+' • TOP STORY';hero.querySelector('h1').textContent=lead[1];hero.querySelector('small').textContent=(lead[6]||'BREAKING NEWS Desk')+' · '+new Date(lead[7]).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});hero.querySelector('p').textContent=lead[2];hero.style.backgroundImage=lead[10]?'linear-gradient(0deg,#07111ff2,#07111e15 82%),url("'+escapeAttr(lead[10])+'")':'';hero.classList.toggle('hasImage',!!lead[10]);hero.querySelector('.heroRead').innerHTML='READ THE FULL STORY <b>→</b>'}else{hero.style.backgroundImage='';hero.classList.remove('hasImage')}}$('hero').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target===$('hero')){e.preventDefault();openStory(Number($('hero').dataset.index||0))}});document.addEventListener('click',e=>{const quick=e.target.closest('[data-quick-category]');if(quick){filter(quick.dataset.quickCategory);window.scrollTo({top:0,behavior:'smooth'});return}const related=e.target.closest('[data-related]');if(related){openStory(Number(related.dataset.related));return}const country=e.target.closest('[data-country]');if(country){filterCountry(country.dataset.country);return}const c=e.target.closest('[data-index]');if(c)openStory(Number(c.dataset.index))});categories.forEach((c,i)=>{const b=document.createElement('button');b.textContent=c;if(!i)b.className='active';b.onclick=()=>filter(c);$('nav').appendChild(b)});render();$('searchBtn').onclick=search;$('query').addEventListener('keydown',e=>{if(e.key==='Enter')search()});$('focusSearch').onclick=()=>$('query').focus();$('theme').onclick=()=>{const dark=document.documentElement.dataset.theme!=='dark';document.documentElement.dataset.theme=dark?'dark':'light';localStorage.setItem('mn-theme',dark?'dark':'light')};if(localStorage.getItem('mn-theme')==='dark')document.documentElement.dataset.theme='dark';$('closeModal').onclick=()=>{$('modal').classList.remove('open');setPageSEO(null);if(new URLSearchParams(location.search).has('article')||location.pathname.includes('/articles/'))history.replaceState({},'',SITE_URL)};$('modal').onclick=e=>{if(e.target===$('modal')){$('modal').classList.remove('open');setPageSEO(null);if(new URLSearchParams(location.search).has('article'))history.replaceState({},'',location.pathname)}};$('newsletter').onsubmit=async e=>{
  e.preventDefault();const form=e.currentTarget,msg=$('newsletterMessage');
  if(form.elements.website.value)return;
