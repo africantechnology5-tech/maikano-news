@@ -6,8 +6,6 @@ self.addEventListener('push', event => {
   const title = data.title || 'BREAKING NEWS';
   const options = {
     body: data.body || 'A new story is available.',
-    icon: '/icons/icon-192.png',
-    badge: '/icons/badge-72.png',
     data: { url: data.url || '/' },
     tag: data.tag || 'breaking-news-update',
     renotify: false
